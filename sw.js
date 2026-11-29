@@ -1,5 +1,5 @@
 // Service worker: busca a versão nova primeiro (rede) e usa o cache só quando estiver offline.
-const CACHE_NAME = 'ait-simulado-v22';
+const CACHE_NAME = 'ait-simulado-v23';
 const ASSETS = ['/', '/index.html', '/manifest.json', '/placas.js', '/leis.js', '/recuperar.js', '/questoes.js', '/assistente.js', '/apostila.js', '/aula.js', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/capa-abertura.jpg', '/professor-obras.jpg', '/rodinha.jpg', '/rodinha-avatar.jpg', '/passeios.js', '/simulador.js', '/ce-ped-certo.jpg', '/ce-ped-errado.jpg', '/ce-red-certo.jpg', '/ce-red-errado.jpg', '/ce-pare-certo.jpg', '/ce-pare-errado.jpg', '/ce-curva-certo.jpg', '/ce-curva-errado.jpg', '/ce-cel-certo.jpg', '/ce-cel-errado.jpg', '/ce-radar-certo.jpg', '/ce-radar-errado.jpg', '/ce-banguela-certo.jpg', '/ce-banguela-errado.jpg'];
 
 self.addEventListener('install', e => {

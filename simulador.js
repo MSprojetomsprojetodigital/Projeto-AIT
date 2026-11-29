@@ -214,6 +214,7 @@ function createSim(canvas,route,opts){
     S.queue=[];say(r.intro||'E se fosse do jeito errado? Veja o que pode acontecer.');
   }
   function endReplay(){
+    if(opts.endAfterReplay){S.queue=[];S.ended=true;opts.onEnd&&opts.onEnd();return;}
     const v=S.saved;S.veh=S.veh.filter(x=>!x.replay);S.veh.forEach((x,i)=>{if(v.veh[i]!=null)x.z=v.veh[i];});
     Object.assign(S,{sig:0,lanePend:null,pos:v.pos,cruise:v.cruise,limit:v.limit,tx:v.tx,x:v.x,lights:v.lights,fogT:v.fog,card:null,mode:'ok',rp:null,shake:0,flash:0,speed:v.cruise*.6});
     say('Agora, de volta ao jeito certo. Vamos continuar.');
@@ -266,6 +267,10 @@ function createSim(canvas,route,opts){
     if(S.ended)return;
     S.t+=dt;
     if(S.okT>0)S.okT-=dt;
+    // proteção: se a voz do aparelho não avisar que terminou, segue sozinho
+    if(S.speaking&&S.t-S.speakEnd>6){S.tok++;S.speaking=false;pump();}
+    if(S.speed<.5&&!S.speaking&&!S.queue.length){S.idle=(S.idle||0)+dt;}else S.idle=0;
+    if(S.idle>9){S.idle=0;if(S.mode==='wrong'&&S.rp&&S.rp.phase==='hit')endReplay();else if(S.stop){S.stop=null;}else if(S.cruise<20&&S.endAt==null)S.cruise=30;}
     if(S.mode==='wrong'){updateReplay(dt,S.pos+PLAYER_Z);return;}
     const carZ=S.pos+PLAYER_Z, carSeg=Math.floor(carZ/SEG);
     while(S.ix<items.length&&items[S.ix].at<=carSeg){fire(items[S.ix]);S.ix++;}
@@ -477,9 +482,18 @@ function createSim(canvas,route,opts){
       if(cd.sub){c.font='600 14px Arial';c.fillStyle='#475569';wrap(cd.sub,cw-24).slice(0,3).forEach((l,i)=>c.fillText(l,cx+cw/2,cy+imH+30+tl.length*21+4+i*18));}
     }
   }
+  // pular direto para um trecho (galeria): aplica o estado sem falar
+  function jump(seg){
+    S.pos=Math.max(0,seg*SEG-PLAYER_Z);
+    while(S.ix<items.length&&items[S.ix].at<seg){const it=items[S.ix++];
+      if(it.speed!=null)S.cruise=it.speed;if(it.speedSign){it._passed=true;S.limit=it.speedSign;}
+      if(it.head!=null)S.head=it.head;if(it.fog!=null){S.fogT=S.fog=it.fog?1:0;}
+      if(it.lane!=null){S.tx=S.x=it.lane;}if(it.setLight)S.lights[it.setLight.id]=it.setLight.state;}
+    S.speed=Math.min(S.cruise,S.limit||99)*.7;
+  }
   // pausa: a fala atual volta para a fila e é repetida ao continuar
   function interrupt(){if(S.speaking){S.queue.unshift(S.sub);S.speaking=false;S.tok++;}}
-  return {update,render,state:S,segs,say,interrupt,resume:pump};
+  return {update,render,state:S,segs,say,interrupt,resume:pump,jump};
 }
 root.AITSim={createSim,W,H};
 
@@ -523,6 +537,10 @@ window.simFull=function(){const w=document.getElementById('simWrap');if(!w)retur
   (w.requestFullscreen||w.webkitRequestFullscreen||function(){}).call(w);try{screen.orientation.lock('landscape').catch(()=>{});}catch(e){}};
 function endScreen(){
   const o=document.getElementById('simEnd');if(!o)return;const id=SIM.id;
+  if(SIM.ce){const x=SIM.ce;o.innerHTML=`<div class="sim-end-box"><div style="font-size:40px">✅❌</div><h3>${x.t}</h3><p><b style="color:#4ade80">Certo:</b> ${x.ok}<br><b style="color:#f87171">Errado:</b> ${x.no}<br><b style="color:#fbbf24">${x.multa}</b></p>
+     <button class="btn btn-primary" onclick="openCertoErrado()">⬅ Voltar para Certo × Errado</button>
+     <button class="btn btn-outline" style="margin-top:8px" onclick="openSim('${id}',true,'${x.id}')">↺ Ver de novo</button>
+     <button class="btn btn-outline" style="margin-top:8px" onclick="openSim('${id}')">🚗 Passeio completo</button></div>`;o.style.display='flex';return;}
   const hasEx=(window.APOSTILA||[]).some(m=>m.id===id);
   o.innerHTML=`<div class="sim-end-box"><div style="font-size:44px">🏁</div><h3>Fim do passeio!</h3><p>Você viu o jeito <b style="color:#4ade80">certo</b> e o jeito <b style="color:#f87171">errado</b>.</p>
    ${hasEx?`<button class="btn btn-primary" onclick="simStop();apExercises('${id}')">📝 Fazer os exercícios</button>`:''}
@@ -530,7 +548,7 @@ function endScreen(){
    <button class="btn btn-outline" style="margin-top:8px" onclick="openCertoErrado()">✅❌ Ver Certo × Errado</button></div>`;
   o.style.display='flex';
 }
-window.openSim=function(id,auto){
+window.openSim=function(id,auto,ceId){
   const R=window.AIT_PASSEIOS||{};if(!R[id])return;
   simStop();SIM.id=id;
   navigate('screen-sim');
@@ -547,31 +565,33 @@ window.openSim=function(id,auto){
    <p class="sim-hint">📱 Dica: vire o celular de lado para ver maior. ${mod?`Aula: <b>${mod.title}</b>.`:''}</p>
    ${mod?`<button class="btn btn-outline" onclick="simStop();openAula('${id}')">🎬 Voltar para a aula em vídeo</button>`:''}`;
   const cv=document.getElementById('simCanvas');
-  SIM.sim=AITSim.createSim(cv,R[id],{signImage,avatar:getAvatar(),speak,onEnd:()=>{SIM.playing=false;setBtn();endScreen();}});
+  const ce=ceId&&CE.find(x=>x.id===ceId);SIM.ce=ce||null;
+  SIM.sim=AITSim.createSim(cv,R[id],{signImage,avatar:getAvatar(),speak,endAfterReplay:!!ce,onEnd:()=>{SIM.playing=false;setBtn();endScreen();}});
+  if(ce){SIM.sim.jump(ce.from);const h=document.querySelector('#simStart h3');if(h)h.textContent='🚗 '+ce.t+': certo e errado';}
   // primeiro quadro parado
   const draw=()=>{if(!SIM.playing&&SIM.sim)SIM.sim.render();};draw();setTimeout(draw,300);setTimeout(draw,1200);
   setBtn();
-  if(auto)setTimeout(()=>simBegin(),400);
+  if(auto)simBegin(); // direto, ainda dentro do toque (o celular libera a voz)
 };
 window.simBegin=function(){const st=document.getElementById('simStart');if(st)st.style.display='none';if(!SIM.playing)simToggle();};
 
 // ---------- galeria Certo × Errado ----------
 const CE=[
- {id:'ped',aula:'sinal',t:'Faixa de pedestres',ok:'Reduziu e parou antes da faixa. O pedestre atravessa com segurança.',no:'Não reduziu e quase atropelou.',multa:'Gravíssima: 7 pontos e R$ 293,47'},
- {id:'red',aula:'sinal',t:'Sinal vermelho',ok:'Parou antes da linha de retenção e esperou o verde.',no:'Avançou o vermelho e bateu no carro que vinha pela outra rua.',multa:'Gravíssima: 7 pontos e R$ 293,47'},
- {id:'pare',aula:'sinal',t:'Placa PARE',ok:'Parada total, olhou para os dois lados e seguiu com segurança.',no:'Passou direto pelo PARE e bateu.',multa:'Gravíssima: 7 pontos e R$ 293,47'},
- {id:'curva',aula:'circ',t:'Ultrapassar na curva',ok:'Na curva com linha contínua, ficou na sua faixa.',no:'Ultrapassou sem ver quem vinha: batida de frente.',multa:'Gravíssima ×5: R$ 1.467,35'},
- {id:'cel',aula:'inf',t:'Celular ao volante',ok:'Celular guardado e olhos na rua.',no:'Olhou o celular por 2 segundos e bateu no carro parado.',multa:'Gravíssima: 7 pontos e R$ 293,47'},
- {id:'radar',aula:'inf',t:'Velocidade',ok:'Passou a 40 km/h numa via de 40.',no:'Passou a 75 km/h numa via de 40: mais de 50% acima.',multa:'Gravíssima ×3: R$ 880,41 e suspensão'},
- {id:'banguela',aula:'pesos',t:'Descida forte com caminhão',ok:'Desceu com marcha reduzida, usando o freio motor.',no:'Desceu na banguela: o freio esquentou e o caminhão não parou.',multa:'Infração e grande risco de acidente'},
+ {id:'ped',aula:'sinal',from:425,t:'Faixa de pedestres',ok:'Reduziu e parou antes da faixa. O pedestre atravessa com segurança.',no:'Não reduziu e quase atropelou.',multa:'Gravíssima: 7 pontos e R$ 293,47'},
+ {id:'red',aula:'sinal',from:665,t:'Sinal vermelho',ok:'Parou antes da linha de retenção e esperou o verde.',no:'Avançou o vermelho e bateu no carro que vinha pela outra rua.',multa:'Gravíssima: 7 pontos e R$ 293,47'},
+ {id:'pare',aula:'sinal',from:1160,t:'Placa PARE',ok:'Parada total, olhou para os dois lados e seguiu com segurança.',no:'Passou direto pelo PARE e bateu.',multa:'Gravíssima: 7 pontos e R$ 293,47'},
+ {id:'curva',aula:'circ',from:640,t:'Ultrapassar na curva',ok:'Na curva com linha contínua, ficou na sua faixa.',no:'Ultrapassou sem ver quem vinha: batida de frente.',multa:'Gravíssima ×5: R$ 1.467,35'},
+ {id:'cel',aula:'inf',from:0,t:'Celular ao volante',ok:'Celular guardado e olhos na rua.',no:'Olhou o celular por 2 segundos e bateu no carro parado.',multa:'Gravíssima: 7 pontos e R$ 293,47'},
+ {id:'radar',aula:'inf',from:235,t:'Velocidade',ok:'Passou a 40 km/h numa via de 40.',no:'Passou a 75 km/h numa via de 40: mais de 50% acima.',multa:'Gravíssima ×3: R$ 880,41 e suspensão'},
+ {id:'banguela',aula:'pesos',from:790,t:'Descida forte com caminhão',ok:'Desceu com marcha reduzida, usando o freio motor.',no:'Desceu na banguela: o freio esquentou e o caminhão não parou.',multa:'Infração e grande risco de acidente'},
 ];
 window.openCertoErrado=function(){
   simStop();navigate('screen-ce');
   document.getElementById('ceBody').innerHTML=`<div class="card ce-intro"><img src="/rodinha-avatar.jpg" alt="Instrutor AIT"><div><h3>✅ Certo × ❌ Errado</h3><p>Veja o que fazer e o que <b>nunca</b> fazer. Desrespeitar a sinalização causa acidentes graves.</p></div></div>`+
    CE.map(x=>`<div class="card ce-card"><h3>${x.t}</h3><div class="ce-pair">
-     <figure class="ce-ok"><img loading="lazy" src="/ce-${x.id}-certo.jpg" alt="Certo: ${x.ok}"><figcaption><b>✅ CERTO</b>${x.ok}</figcaption></figure>
-     <figure class="ce-no"><img loading="lazy" src="/ce-${x.id}-errado.jpg" alt="Errado: ${x.no}"><figcaption><b>❌ ERRADO</b>${x.no}<span class="ce-multa">${x.multa}</span></figcaption></figure></div>
-     <button class="btn btn-outline" onclick="openSim('${x.aula}')">🚗 Ver em movimento</button></div>`).join('');
+     <figure class="ce-ok" onclick="openSim('${x.aula}',true,'${x.id}')" style="cursor:pointer"><img loading="lazy" src="/ce-${x.id}-certo.jpg" alt="Certo: ${x.ok}"><figcaption><b>✅ CERTO</b>${x.ok}</figcaption></figure>
+     <figure class="ce-no" onclick="openSim('${x.aula}',true,'${x.id}')" style="cursor:pointer"><img loading="lazy" src="/ce-${x.id}-errado.jpg" alt="Errado: ${x.no}"><figcaption><b>❌ ERRADO</b>${x.no}<span class="ce-multa">${x.multa}</span></figcaption></figure></div>
+     <button class="btn btn-primary" onclick="openSim('${x.aula}',true,'${x.id}')">▶ Ver em movimento: certo e errado</button></div>`).join('');
 };
 window.AIT_CE=CE;
 window.openSimMenu=function(){
