@@ -366,6 +366,33 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .perf-bar-track{flex:1;height:16px;background:var(--dark3);border-radius:8px;overflow:hidden}
 .perf-bar{height:100%;border-radius:8px;transition:width .5s}
 .perf-bar-value{font-size:12px;font-weight:600;width:40px}
+
+/* simulador de direção */
+.sim-wrap{position:relative;width:100%;aspect-ratio:16/9;background:#0f172a;border-radius:14px;overflow:hidden;margin-bottom:10px}
+.sim-wrap canvas{width:100%;height:100%;display:block}
+.sim-wrap:fullscreen{border-radius:0;aspect-ratio:auto;display:flex;align-items:center;justify-content:center;background:#000}
+.sim-wrap:fullscreen canvas{width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:16/9}
+.sim-end,.sim-start{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.72);padding:10px}
+.sim-start{display:flex}
+.sim-end-box{background:#1e293b;border:2px solid #38bdf8;border-radius:16px;padding:14px 16px;text-align:center;max-width:340px;max-height:100%;overflow:auto}
+.sim-end-box h3{margin:6px 0 4px;font-size:17px}.sim-end-box p{font-size:13px;margin-bottom:10px;color:#cbd5e1}
+.sim-ctrl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px}
+.sim-ctrl .btn{padding:10px 4px;font-size:13px;margin:0}
+.sim-hint{font-size:12px;color:var(--gray);text-align:center;margin-bottom:10px}
+.sim-home{border:2px solid #22c55e;background:linear-gradient(135deg,rgba(34,197,94,.18),rgba(239,68,68,.12))}
+.sim-home-img{width:100%;border-radius:10px;margin-top:8px;display:block}
+.sim-list .card{display:flex;gap:10px;align-items:center;cursor:pointer}
+.sim-list .sim-ic{font-size:30px;width:44px;text-align:center}
+.ce-intro{display:flex;gap:10px;align-items:center}.ce-intro img{width:64px;border-radius:50%}
+.ce-card h3{margin-bottom:8px}
+.ce-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.ce-pair figure{margin:0;border-radius:10px;overflow:hidden;border:3px solid}
+.ce-ok{border-color:#22c55e!important}.ce-no{border-color:#ef4444!important}
+.ce-pair img{width:100%;display:block}
+.ce-pair figcaption{font-size:12px;padding:6px 7px;line-height:1.35}
+.ce-pair figcaption b{display:block;font-size:13px;margin-bottom:2px}
+.ce-ok figcaption b{color:#4ade80}.ce-no figcaption b{color:#f87171}
+.ce-multa{display:block;margin-top:4px;font-weight:700;color:#fbbf24}
 </style>
 </head>
 <body>
@@ -411,6 +438,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
     <p>Aulas curtas com macetes e exercícios: leis, placas, multas, habilitação e caminhões (peso por eixo e comprimento).</p>
     <div class="progress-bar"><div class="progress-fill green" id="apHomeProgress" style="width:0%"></div></div>
     <div style="font-size:11px;color:var(--gray)" id="apHomeText">9 aulas com exercícios · comece aqui</div>
+  </div>
+  <div class="card sim-home" style="cursor:pointer" onclick="openSimMenu()">
+    <div class="card-header"><h3>🚗 Dirija com o Instrutor AIT</h3><span class="badge badge-blue">Novo</span></div>
+    <p>Simulador de trânsito com placas, faixas e semáforos. Veja o jeito <b style="color:#4ade80">✅ certo</b> e o replay <b style="color:#f87171">❌ "e se fosse errado?"</b>.</p>
+    <img class="sim-home-img" src="/ce-red-errado.jpg" alt="Simulador: batida ao avançar o sinal vermelho" loading="lazy">
   </div>
 
   <div class="phase-card card current" onclick="openPhase(0)">
@@ -647,6 +679,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 
 <!-- SCREEN: AULA EM VÍDEO -->
 <div class="screen" id="screen-aula"><div id="aulaBody"></div></div>
+
+<!-- SCREEN: SIMULADOR DE DIREÇÃO -->
+<div class="screen" id="screen-sim"><div id="simBody"></div></div>
+
+<!-- SCREEN: CERTO × ERRADO -->
+<div class="screen" id="screen-ce"><div id="ceBody"></div></div>
 
 <!-- SCREEN: STATS -->
 <div class="screen" id="screen-stats">
@@ -924,7 +962,7 @@ function navigate(screenId){
 
   // Update nav
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-  const navMap={'screen-home':0,'screen-aula':1,'screen-apostila':1,'screen-assistant':0,'screen-recover':0,'screen-phase':1,'screen-laws':1,'screen-signs':2,'screen-category':3,'screen-quiz':3,'screen-result':3,'screen-stats':4,'screen-profile':5,'screen-errors':4};
+  const navMap={'screen-home':0,'screen-aula':1,'screen-sim':1,'screen-ce':1,'screen-apostila':1,'screen-assistant':0,'screen-recover':0,'screen-phase':1,'screen-laws':1,'screen-signs':2,'screen-category':3,'screen-quiz':3,'screen-result':3,'screen-stats':4,'screen-profile':5,'screen-errors':4};
   const idx=navMap[screenId];
   if(idx!==undefined)document.querySelectorAll('.nav-item')[idx].classList.add('active');
 
@@ -936,7 +974,7 @@ function navigate(screenId){
   if(screenHistory[screenHistory.length-1]!==screenId)screenHistory.push(screenId);
 
   // Update header
-  const titles={'screen-home':'AIT Simulado Academy','screen-phase':'Estudar','screen-content':'Conteúdo','screen-category':'Simulado','screen-quiz':'Simulado DETRAN','screen-result':'Resultado','screen-errors':'Revisão de Erros','screen-stats':'Desempenho','screen-profile':'Perfil','screen-signs':'Placas de Trânsito','screen-laws':'Biblioteca de Leis','screen-recover':'Recuperar minha CNH','screen-assistant':'Assistente de Trânsito','screen-apostila':'Apostila de Legislação','screen-aula':'Aula com o Instrutor AIT'};
+  const titles={'screen-home':'AIT Simulado Academy','screen-phase':'Estudar','screen-content':'Conteúdo','screen-category':'Simulado','screen-quiz':'Simulado DETRAN','screen-result':'Resultado','screen-errors':'Revisão de Erros','screen-stats':'Desempenho','screen-profile':'Perfil','screen-signs':'Placas de Trânsito','screen-laws':'Biblioteca de Leis','screen-recover':'Recuperar minha CNH','screen-assistant':'Assistente de Trânsito','screen-apostila':'Apostila de Legislação','screen-aula':'Aula com o Instrutor AIT','screen-sim':'Dirija com o Instrutor AIT','screen-ce':'Certo × Errado'};
   document.getElementById('headerTitle').textContent=titles[screenId]||'AIT Simulado';
 
   // Refresh data on certain screens
@@ -1533,5 +1571,7 @@ updateHome();
 <script src="/assistente.js"></script>
 <script src="/apostila.js"></script>
 <script src="/aula.js"></script>
+<script src="/passeios.js"></script>
+<script src="/simulador.js"></script>
 </body>
 </html>

@@ -135,7 +135,7 @@ function buildScenes(mod,idx){
     out.push({title:s.title,html:`<h3 class="aula-h">${s.title}</h3>`+box.innerHTML,lines:intro.concat(nodeSpeech(box))});
   });
   out.push({title:'Fim da aula',end:true,html:`<div class="aula-cover"><div style="font-size:54px">🎉</div><h2>Muito bem!</h2><p>Você terminou a aula <strong>${mod.title}</strong>.</p></div>`,
-    lines:[`Muito bem! Você terminou a aula.`,`Agora é hora de praticar. Toque em: Fazer os exercícios.`,`Até a próxima aula!`]});
+    lines:[`Muito bem! Você terminou a aula.`].concat((window.AIT_PASSEIOS||{})[mod.id]?[`Agora vamos ver tudo isso no trânsito! Toque em: Ver na prática, e dirija comigo. Eu mostro o jeito certo e o jeito errado.`]:[]).concat([`Depois, faça os exercícios.`,`Até a próxima aula!`])});
   out.forEach(s=>s.sent=sentences(s.lines));
   return out;
 }
@@ -200,7 +200,7 @@ window.openAula=function(modId){
 function showScene(){
   const s=P.scenes[P.si];
   const b=document.getElementById('aulaBoard');
-  b.innerHTML=s.html+(s.end?`<div style="margin-top:14px"><button class="btn btn-primary" onclick="closeAula();apExercises('${P.mod.id}')">📝 Fazer os exercícios</button><button class="btn btn-outline" style="margin-top:8px" onclick="aulaGo(0)">↺ Rever a aula</button>${(window.APOSTILA||[])[P.idx+1]?`<button class="btn btn-outline" style="margin-top:8px" onclick="openAula('${window.APOSTILA[P.idx+1].id}')">Próxima aula ▶</button>`:''}</div>`:'');
+  b.innerHTML=s.html+(s.end?`<div style="margin-top:14px">${(window.AIT_PASSEIOS||{})[P.mod.id]?`<button class="btn btn-primary" style="background:linear-gradient(135deg,#16a34a,#0ea5e9);margin-bottom:8px" onclick="closeAula();openSim('${P.mod.id}')">🚗 Ver na prática: dirigir com o Instrutor AIT</button>`:''}<button class="btn btn-primary" onclick="closeAula();apExercises('${P.mod.id}')">📝 Fazer os exercícios</button><button class="btn btn-outline" style="margin-top:8px" onclick="aulaGo(0)">↺ Rever a aula</button>${(window.APOSTILA||[])[P.idx+1]?`<button class="btn btn-outline" style="margin-top:8px" onclick="openAula('${window.APOSTILA[P.idx+1].id}')">Próxima aula ▶</button>`:''}</div>`:'');
   b.scrollTop=0;b.classList.remove('aula-in');void b.offsetWidth;b.classList.add('aula-in');
   document.getElementById('aulaCount').textContent=`${P.si+1}/${P.scenes.length}`;
   document.getElementById('aulaProg').style.width=Math.round((P.si+1)/P.scenes.length*100)+'%';
@@ -290,6 +290,8 @@ function decorate(){
       const c=document.createElement('div');c.className='card aula-cta';c.onclick=()=>openAula(mod.id);
       c.innerHTML=`<div class="aula-cta-rb">${AVATAR}</div><div><h3>🎬 Assistir à aula em vídeo</h3><p>O <strong>Instrutor AIT</strong> explica tudo falando, com legenda.</p></div>`;
       back.parentNode.insertBefore(c,back);
+      if((window.AIT_PASSEIOS||{})[mod.id]){const d=document.createElement('div');d.className='card aula-cta';d.style.borderColor='#22c55e';d.onclick=()=>openSim(mod.id);
+        d.innerHTML=`<div class="aula-cta-rb" style="font-size:40px;text-align:center">🚗</div><div><h3>Ver na prática: dirigir com o Instrutor AIT</h3><p>Simulador com o jeito ✅ certo e o replay ❌ errado.</p></div>`;back.parentNode.insertBefore(d,back);}
     }
   }
   if(!body.querySelector('.aula-cta')&&body.querySelector('.topic-item')&&!body.querySelector('.aula-hello')){
