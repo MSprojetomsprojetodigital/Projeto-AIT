@@ -9,7 +9,7 @@
 let rbN=0;
 function robotSVG(){
   const u='rb'+(++rbN);
-  return `<svg viewBox="0 0 220 250" xmlns="http://www.w3.org/2000/svg" class="rb-svg" role="img" aria-label="Professor Rodinha">
+  return `<svg viewBox="0 0 220 250" xmlns="http://www.w3.org/2000/svg" class="rb-svg" role="img" aria-label="Instrutor AIT">
   <defs>
     <linearGradient id="${u}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
     <radialGradient id="${u}g" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#1e293b"/><stop offset="1" stop-color="#0b1120"/></radialGradient>
@@ -58,11 +58,18 @@ function robotSVG(){
   </svg>`;
 }
 window.robotSVG=robotSVG;
+// o Instrutor AIT da imagem, com boca, piscada e brilho animados por cima
+function rodinha(){
+  return `<img src="/rodinha.jpg" alt="Instrutor AIT, um carrinho azul de óculos e capelo, com uma varinha mágica">
+  <i class="rb2-lid l"></i><i class="rb2-lid r"></i><i class="rb2-patch"></i><i class="rb2-mouth"></i>
+  <i class="rb2-glow"></i><i class="rb2-spark s1"></i><i class="rb2-spark s2"></i><i class="rb2-spark s3"></i>`;
+}
+const AVATAR='<img class="rb-av" src="/rodinha-avatar.jpg" alt="Instrutor AIT">';
 
 // ---------- texto para fala ----------
 const EMOJI=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
 function speakable(s){
-  return s.replace(EMOJI,'')
+  return s.replace(EMOJI,'').replace(/\bAIT\b/g,'A I T')
     .replace(/R\$\s*([\d.]+),(\d{2})/g,(m,a,b)=>`${a.replace(/\./g,'')} reais e ${+b} centavos`)
     .replace(/(\d+),(\d+)\s*t\b/g,'$1 vírgula $2 toneladas').replace(/(\d+)\s*t\b/g,'$1 toneladas')
     .replace(/(\d+),(\d+)\s*m\b/g,'$1 vírgula $2 metros').replace(/(\d+)\s*m\b/g,'$1 metros')
@@ -118,7 +125,7 @@ function buildScenes(mod,idx){
   scenes.push(cur);
   const out=[];
   out.push({title:mod.title,html:`<div class="aula-cover"><div style="font-size:54px">${mod.icon}</div><h2>Aula ${idx+1}</h2><h3>${mod.title}</h3><p>${mod.desc}</p></div>`,
-    lines:[`Olá! Eu sou o Professor Rodinha!`,`Hoje a nossa aula ${idx+1} é sobre: ${speakable(mod.title)}.`,`Preste atenção, porque no final tem exercícios!`]});
+    lines:[`Olá! Eu sou o Instrutor A I T, o seu instrutor de trânsito!`,`Hoje a nossa aula ${idx+1} é sobre: ${speakable(mod.title)}.`,`Preste atenção, porque no final tem exercícios!`]});
   scenes.forEach((s,i)=>{
     if(!s.nodes.length)return;
     const box=document.createElement('div');s.nodes.forEach(n=>box.appendChild(n.cloneNode(true)));
@@ -138,11 +145,33 @@ let P=null; // {mod, idx, scenes, si, li, playing, gen, rate}
 let GEN=0; // contador global: invalida falas antigas mesmo ao trocar de aula
 const rates=[1,1.2,0.85];
 
-function voice(){
-  if(!('speechSynthesis' in window))return null;
-  const vs=speechSynthesis.getVoices();
-  return vs.find(v=>/pt[-_]BR/i.test(v.lang))||vs.find(v=>/^pt/i.test(v.lang))||null;
+// ---------- escolha da voz mais natural do aparelho ----------
+function ptVoices(){if(!('speechSynthesis' in window))return[];return speechSynthesis.getVoices().filter(v=>/^pt/i.test(v.lang));}
+function voiceScore(v){
+  let s=0;const n=v.name||'';
+  if(/pt[-_]BR/i.test(v.lang))s+=50;else s+=10;
+  if(/natural|neural|online/i.test(n))s+=45;
+  if(/premium|enhanced|melhorad|aprimorad/i.test(n))s+=40;
+  if(/google/i.test(n))s+=30;
+  if(/luciana|francisca|thalita|fernanda|felipe|antonio|daniel/i.test(n))s+=8;
+  if(/eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|vovó|vovô|compact/i.test(n))s-=30;
+  if(v.localService===false)s+=5;
+  return s;
 }
+window.bestVoice=function(){
+  const vs=ptVoices();if(!vs.length)return null;
+  const pref=(typeof state!=='undefined'&&state&&state.voiceName)||null;
+  const f=pref&&vs.find(v=>v.name===pref);if(f)return f;
+  return vs.slice().sort((a,b)=>voiceScore(b)-voiceScore(a))[0];
+};
+function voice(){return bestVoice();}
+// leitura geral do app (leis, assistente) usando a mesma voz
+window.speakText=function(t){
+  if(!('speechSynthesis' in window))return;
+  if(speechSynthesis.speaking){speechSynthesis.cancel();return;}
+  const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=1;u.pitch=1;
+  const v=bestVoice();if(v)u.voice=v;speechSynthesis.speak(u);
+};
 if('speechSynthesis' in window)try{speechSynthesis.onvoiceschanged=()=>{};speechSynthesis.getVoices();}catch(e){}
 
 window.openAula=function(modId){
@@ -154,14 +183,16 @@ window.openAula=function(modId){
    <div class="aula-stage">
      <div class="aula-top"><button class="btn btn-sm btn-outline" onclick="closeAula()">✕ Sair</button><div class="aula-name">Aula ${idx+1}: ${P.mod.title}</div><span class="aula-count" id="aulaCount"></span></div>
      <div class="aula-board" id="aulaBoard"></div>
-     <div class="aula-bottom"><div class="robot" id="aulaRobot">${robotSVG()}</div><div class="aula-bubble" id="aulaBubble">Toque em ▶ para começar a aula!</div></div>
+     <div class="aula-bottom"><div class="robot rb2" id="aulaRobot">${rodinha()}</div><div class="aula-bubble" id="aulaBubble">Toque em ▶ para começar a aula!</div></div>
      <div class="aula-prog"><div class="aula-prog-fill" id="aulaProg"></div></div>
      <div class="aula-controls">
        <button class="aula-btn" onclick="aulaPrev()" aria-label="Cena anterior">⏮</button>
        <button class="aula-btn aula-play" id="aulaPlay" onclick="aulaToggle()" aria-label="Tocar ou pausar">▶</button>
        <button class="aula-btn" onclick="aulaNext()" aria-label="Próxima cena">⏭</button>
        <button class="aula-btn aula-speed" id="aulaSpeed" onclick="aulaSpeed()">1x</button>
+       <button class="aula-btn" onclick="aulaVoicePanel()" aria-label="Escolher a voz">🗣️</button>
      </div>
+     <div class="aula-voice" id="aulaVoice" style="display:none"></div>
    </div>`;
   showScene();
   aulaToggle(); // o toque no botão que abriu a aula libera a voz
@@ -195,7 +226,7 @@ function speakNext(){
   const done=()=>{if(!P||g!==P.gen)return;P.li++;speakNext();};
   if(!('speechSynthesis' in window)){setTalking(true);window.__aulaT=setTimeout(done,Math.max(1500,text.length*60/(rates[P.rate])));return;}
   const u=new SpeechSynthesisUtterance(text);
-  u.lang='pt-BR';u.rate=rates[P.rate]*0.98;u.pitch=1.15;const v=voice();if(v)u.voice=v;
+  u.lang='pt-BR';u.rate=rates[P.rate];u.pitch=1;const v=voice();if(v)u.voice=v;
   u.onstart=()=>{if(g===P.gen)setTalking(true);};
   u.onend=()=>{setTalking(false);done();};
   u.onerror=e=>{setTalking(false);if(e.error!=='interrupted'&&e.error!=='canceled')done();};
@@ -211,6 +242,36 @@ window.aulaGo=function(i){if(!P)return;const was=P.playing||true;stopAll();P.si=
 window.aulaNext=function(){if(P&&P.si<P.scenes.length-1)aulaGo(P.si+1);};
 window.aulaPrev=function(){if(P)aulaGo(P.si-1);};
 window.aulaSpeed=function(){if(!P)return;P.rate=(P.rate+1)%rates.length;document.getElementById('aulaSpeed').textContent=String(rates[P.rate]).replace('.',',')+'x';if(P.playing){stopAll();P.gen=++GEN;P.playing=true;setPlayBtn();speakNext();}};
+// ---------- painel de escolha de voz ----------
+function voiceTip(){
+  const ua=navigator.userAgent||'';
+  if(/iPhone|iPad|iPod/i.test(ua))return 'No iPhone: Ajustes → Acessibilidade → Conteúdo Falado → Vozes → Português (Brasil). Baixe a voz "Luciana" na versão Melhorada ou Premium e abra o app de novo.';
+  if(/Android/i.test(ua))return 'No Android: Configurações → Acessibilidade (ou Sistema) → Conversão de texto em voz. Use o mecanismo do Google, baixe a voz em Português (Brasil) e abra o app de novo.';
+  if(/Edg\//.test(ua))return 'No Microsoft Edge, as vozes com "Online (Natural)" são as mais humanas, como a Francisca e o Antonio.';
+  if(/Macintosh/i.test(ua))return 'No Mac: Ajustes do Sistema → Acessibilidade → Conteúdo Falado → Voz do Sistema → Gerenciar Vozes → Português (Brasil). Baixe a "Luciana" Melhorada ou Premium. No Chrome, a voz "Google português do Brasil" também é bem natural.';
+  if(/Windows/i.test(ua))return 'No Windows, abra o app no Microsoft Edge: ele tem vozes "Online (Natural)" bem humanas, como a Francisca e o Antonio.';
+  return 'As vozes com "Natural", "Premium", "Melhorada" ou "Google" no nome costumam ser as mais humanas.';
+}
+window.aulaVoicePanel=function(){
+  const el=document.getElementById('aulaVoice');if(!el)return;
+  if(el.style.display!=='none'){el.style.display='none';return;}
+  const vs=ptVoices().slice().sort((a,b)=>voiceScore(b)-voiceScore(a));const cur=bestVoice();
+  el.innerHTML=vs.length?`<div class="label-sm">🗣️ VOZ DO PROFESSOR</div>
+    <select id="aulaVoiceSel" class="search-input" onchange="aulaSetVoice(this.value)">${vs.map(v=>`<option value="${v.name.replace(/"/g,'&quot;')}"${cur&&v.name===cur.name?' selected':''}>${v.name}${voiceScore(v)>=85?' ⭐':''}</option>`).join('')}</select>
+    <button class="btn btn-sm btn-outline" style="margin-top:8px" onclick="aulaTestVoice()">▶ Ouvir exemplo</button>
+    <p style="font-size:12px;margin-top:8px;line-height:1.4">⭐ = voz mais natural. 💡 ${voiceTip()}</p>`
+    :`<p style="font-size:13px">Este navegador não tem vozes em português. 💡 ${voiceTip()}</p>`;
+  el.style.display='block';
+};
+window.aulaSetVoice=function(name){state.voiceName=name;saveState();};
+window.aulaTestVoice=function(){
+  if(!('speechSynthesis' in window))return;
+  const was=P&&P.playing;if(was){stopAll();setPlayBtn();}
+  const u=new SpeechSynthesisUtterance('Olá! Eu sou o Instrutor A I T. Esta é a minha voz. Vamos estudar juntos?');
+  u.lang='pt-BR';u.pitch=1;u.rate=P?rates[P.rate]:1;const v=bestVoice();if(v)u.voice=v;
+  u.onstart=()=>setTalking(true);u.onend=()=>setTalking(false);speechSynthesis.speak(u);
+};
+
 window.closeAula=function(){const m=P&&P.mod;stopAll();if(m){apMarkRead(m.id);openApostila(m.id);}else navigate('screen-home');};
 
 // para a voz se o aluno sair da tela por outro caminho
@@ -227,18 +288,18 @@ function decorate(){
     const h=back.querySelector('h2');const mod=window.APOSTILA.find(m=>h&&h.textContent.trim()===m.html.match(/<h2>([^<]*)<\/h2>/)[1].trim());
     if(mod){
       const c=document.createElement('div');c.className='card aula-cta';c.onclick=()=>openAula(mod.id);
-      c.innerHTML=`<div class="aula-cta-rb">${robotSVG()}</div><div><h3>🎬 Assistir à aula em vídeo</h3><p>O <strong>Professor Rodinha</strong> explica tudo falando, com legenda.</p></div>`;
+      c.innerHTML=`<div class="aula-cta-rb">${AVATAR}</div><div><h3>🎬 Assistir à aula em vídeo</h3><p>O <strong>Instrutor AIT</strong> explica tudo falando, com legenda.</p></div>`;
       back.parentNode.insertBefore(c,back);
     }
   }
   if(!body.querySelector('.aula-cta')&&body.querySelector('.topic-item')&&!body.querySelector('.aula-hello')){
     const c=document.createElement('div');c.className='card aula-cta aula-hello';
-    c.innerHTML=`<div class="aula-cta-rb">${robotSVG()}</div><div><h3>Oi! Eu sou o Professor Rodinha 👋</h3><p>Escolha uma aula e toque em <strong>🎬 Assistir à aula em vídeo</strong>. Eu explico tudo para você!</p></div>`;
+    c.innerHTML=`<div class="aula-cta-rb">${AVATAR}</div><div><h3>Oi! Eu sou o Instrutor AIT 👋</h3><p>Escolha uma aula e toque em <strong>🎬 Assistir à aula em vídeo</strong>. Eu explico tudo para você!</p></div>`;
     const first=body.querySelector('.card');if(first)first.after(c);else body.prepend(c);
   }
 }
 const obs=new MutationObserver(()=>decorate());
 function start(){const b=document.getElementById('apostilaBody');if(b)obs.observe(b,{childList:true});
-  const home=document.querySelector('.ap-home');if(home&&!home.querySelector('.ap-home-rb')){const r=document.createElement('div');r.className='ap-home-rb';r.innerHTML=robotSVG();home.appendChild(r);}}
+  const home=document.querySelector('.ap-home');if(home&&!home.querySelector('.ap-home-rb')){const r=document.createElement('div');r.className='ap-home-rb';r.innerHTML=AVATAR;home.appendChild(r);}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

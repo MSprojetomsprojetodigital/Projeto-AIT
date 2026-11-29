@@ -158,7 +158,7 @@ window.speakText=function(t){
   if(!('speechSynthesis' in window))return;
   if(speechSynthesis.speaking){speechSynthesis.cancel();return;}
   const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=0.95;
-  const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('pt'));if(v)u.voice=v;
+  const v=window.bestVoice?bestVoice():speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('pt'));if(v)u.voice=v;
   speechSynthesis.speak(u);
 };
 

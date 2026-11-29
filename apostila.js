@@ -56,7 +56,7 @@ ex:[
 {id:'sinal',icon:'🚦',title:'Sinalização de trânsito',desc:'Placas, marcas no chão, semáforos, apitos e gestos',min:15,
 html:`
 <h2>🚦 Sinalização de trânsito</h2>
-<img class="ap-hero" src="/professor-obras.jpg" alt="Professor Rodinha explicando a sinalização de obras e a placa PARE">
+<img class="ap-hero" src="/professor-obras.jpg" alt="Instrutor AIT explicando a sinalização de obras e a placa PARE">
 <h3>Qual sinal vale mais? (Art. 89)</h3>
 <table class="ap-table"><tr><th>Ordem</th><th>Sinal</th></tr>
 <tr><td>1º</td><td><strong>Ordens do agente de trânsito</strong></td></tr>
