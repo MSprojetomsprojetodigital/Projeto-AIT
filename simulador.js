@@ -507,7 +507,10 @@ function signImage(code,repl){
 }
 let avatar=null;function getAvatar(){if(!avatar){avatar=new Image();avatar.src='/rodinha-avatar.jpg';}return avatar;}
 function speak(text,done){
-  let finished=false;const fin=()=>{if(finished)return;finished=true;clearTimeout(tm);done();};
+  let finished=false;const t0=Date.now(),minMs=Math.max(1800,text.length*58);
+  const fin=()=>{if(finished)return;finished=true;clearTimeout(tm);const el=Date.now()-t0;
+    if(el<minMs*.45&&!SIM.muted){SIM.silent=(SIM.silent||0)+1;if(SIM.silent>=2)simNoSound();}else SIM.silent=0;
+    setTimeout(done,Math.max(0,minMs*.75-el));};
   const tm=setTimeout(fin,(text.length*0.09+3)*1000);
   if(SIM.muted||!('speechSynthesis' in window)){clearTimeout(tm);setTimeout(fin,Math.max(1800,text.length*62));return;}
   try{
@@ -530,6 +533,10 @@ window.simToggle=function(){
   else{SIM.playing=true;SIM.last=0;SIM.sim.resume();SIM.raf=requestAnimationFrame(loop);}
   setBtn();
 };
+function simNoSound(){const h=document.querySelector('.sim-hint');if(!h||document.getElementById('simNoSnd'))return;
+  const d=document.createElement('div');d.id='simNoSnd';d.className='aula-nosnd';
+  d.innerHTML=`<b>🔇 O som não saiu?</b><p>${/iPhone|iPad|iPod/i.test(navigator.userAgent)?'Tire o iPhone do <b>modo silencioso</b> (botão na lateral) e aumente o volume.':'Aumente o <b>volume de mídia</b> e confira se o celular tem a voz Português (Brasil) instalada.'} A legenda continua aparecendo em cima do vídeo.</p><button class="btn btn-outline" style="margin:0" onclick="this.parentNode.remove()">Fechar</button>`;
+  h.parentNode.insertBefore(d,h);}
 window.simMute=function(){SIM.muted=!SIM.muted;if(SIM.muted)try{speechSynthesis.cancel();}catch(e){}setBtn();};
 window.simStop=function(){SIM.playing=false;cancelAnimationFrame(SIM.raf);try{speechSynthesis.cancel();}catch(e){}if(SIM.sim)SIM.sim.interrupt();setBtn();};
 window.simFull=function(){const w=document.getElementById('simWrap');if(!w)return;

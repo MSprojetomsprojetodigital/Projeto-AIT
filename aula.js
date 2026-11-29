@@ -209,8 +209,25 @@ function showScene(){
 function cast(){const r=document.getElementById('aulaRobot');if(!r)return;r.classList.remove('cast');void r.offsetWidth;r.classList.add('cast');}
 function setTalking(on){const r=document.getElementById('aulaRobot');if(r)r.classList.toggle('talking',on);}
 function setPlayBtn(){const b=document.getElementById('aulaPlay');if(b)b.textContent=P&&P.playing?'⏸':'▶';}
-function stopAll(){clearTimeout(window.__aulaSimT);if(P){P.gen=++GEN;P.playing=false;}if('speechSynthesis' in window)speechSynthesis.cancel();setTalking(false);clearTimeout(window.__aulaT);}
+function stopAll(){clearTimeout(window.__aulaSimT);clearTimeout(window.__aulaT2);if(P){P.gen=++GEN;P.playing=false;}if('speechSynthesis' in window)speechSynthesis.cancel();setTalking(false);clearTimeout(window.__aulaT);}
 
+// aviso quando o som não sai
+function soundTip(){
+  const ua=navigator.userAgent||'';
+  if(/iPhone|iPad|iPod/i.test(ua))return '1) Tire o iPhone do <b>modo silencioso</b> (botão na lateral). 2) Aumente o volume. 3) Em Ajustes → Acessibilidade → Conteúdo Falado → Vozes, baixe uma voz de <b>Português (Brasil)</b>.';
+  if(/Android/i.test(ua))return '1) Aumente o <b>volume de mídia</b>. 2) Em Configurações → Acessibilidade → <b>Conversão de texto em voz</b>, escolha o Google e baixe a voz <b>Português (Brasil)</b>. 3) Abra o app de novo.';
+  return 'Aumente o volume e confira se o computador tem uma voz em Português (Brasil) instalada.';
+}
+window.aulaNoSound=function(){
+  const b=document.getElementById('aulaBoard');if(!b||document.getElementById('aulaNoSnd'))return;
+  const d=document.createElement('div');d.id='aulaNoSnd';d.className='aula-nosnd';
+  d.innerHTML=`<b>🔇 O som não saiu?</b><p>${soundTip()}</p><p>Enquanto isso, a aula segue com a <b>legenda</b> no balão do Instrutor AIT.</p>
+    <button class="btn btn-primary" style="margin:0" onclick="aulaSoundTest()">🔊 Testar som</button> <button class="btn btn-outline" style="margin:6px 0 0" onclick="this.parentNode.remove()">Fechar</button>`;
+  b.prepend(d);
+};
+window.aulaSoundTest=function(){
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Olá! Se você está ouvindo a minha voz, o som está funcionando.');u.lang='pt-BR';const v=bestVoice();if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}
+};
 // fim da aula -> o simulado começa sozinho
 function autoSim(){
   const id=P&&P.mod.id;if(!(window.AIT_PASSEIOS||{})[id]||typeof openSim!=='function')return;
@@ -238,13 +255,20 @@ function speakNext(){
   const text=s.sent[P.li];
   document.getElementById('aulaBubble').textContent=text;
   const g=P.gen;
-  const done=()=>{if(!P||g!==P.gen)return;P.li++;speakNext();};
+  // tempo mínimo de cada frase: mesmo sem som dá tempo de ler a legenda
+  const minMs=Math.max(1800,text.length*58/(rates[P.rate]));const t0=Date.now();let fired=false;
+  const done=()=>{if(fired||!P||g!==P.gen)return;fired=true;const el=Date.now()-t0;
+    if(el<minMs*.45){P.silent=(P.silent||0)+1;if(P.silent>=2)window.aulaNoSound&&aulaNoSound();}else P.silent=0;
+    const rest=Math.max(0,minMs*.75-el);window.__aulaT=setTimeout(()=>{if(!P||g!==P.gen)return;P.li++;speakNext();},rest);};
   if(!('speechSynthesis' in window)){setTalking(true);window.__aulaT=setTimeout(done,Math.max(1500,text.length*60/(rates[P.rate])));return;}
   const u=new SpeechSynthesisUtterance(text);
   u.lang='pt-BR';u.rate=rates[P.rate];u.pitch=1;const v=voice();if(v)u.voice=v;
   u.onstart=()=>{if(g===P.gen)setTalking(true);};
   u.onend=()=>{setTalking(false);done();};
   u.onerror=e=>{setTalking(false);if(e.error!=='interrupted'&&e.error!=='canceled')done();};
+  // segurança: se o celular nunca avisar o fim da fala, segue mesmo assim
+  window.__aulaT2=setTimeout(()=>{setTalking(false);done();},minMs*1.4+1500);
+  try{if(speechSynthesis.paused)speechSynthesis.resume();}catch(e){}
   speechSynthesis.speak(u);
 }
 window.aulaToggle=function(){
