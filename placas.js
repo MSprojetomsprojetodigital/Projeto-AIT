@@ -161,6 +161,99 @@ const SIGNS=[
 {code:'Complementar (advertência)',name:'Informação complementar de advertência',group:'aux',svg:svg(`<g transform="translate(25 0) scale(.5)">${adv(`<path d="M26,64 L34,64 Q50,38 66,64 L74,64 L74,69 L26,69 Z" fill="${K}"/>`).replace(/<\/?svg[^>]*>/g,'')}</g><rect x="14" y="58" width="72" height="30" rx="4" fill="${YEL}" stroke="${K}" stroke-width="2"/>${txt('A 200 m',50,79,14)}`),meaning:'Complementa a advertência. Aqui: lombada a 200 metros.',tip:'Em advertência, o painel complementar tem fundo amarelo.'},
 ];
 
+// ---------- placas adicionais (lista completa do Manual Brasileiro de Sinalização) ----------
+const sineP=(dir,amp=10,cy=0)=>{const p=[];for(let i=0;i<=24;i++){const t=i/24;p.push([52+dir*amp*Math.sin(2*Math.PI*t),82-60*t+cy]);}return p;};
+const wheelbarrow=`<path d="M-20,-6 L8,-6 L14,4 L-8,4 Z" fill="${K}"/><circle cx="-12" cy="9" r="5" fill="none" stroke="${K}" stroke-width="3"/><path d="M8,-6 L20,-12 M10,-2 L22,-8" stroke="${K}" stroke-width="3"/><path d="M-4,4 L-2,12" stroke="${K}" stroke-width="3"/>`;
+const axleP=`<rect x="-20" y="-2" width="40" height="4" fill="${K}"/><rect x="-26" y="-9" width="7" height="18" rx="2" fill="${K}"/><rect x="-18" y="-9" width="7" height="18" rx="2" fill="${K}"/><rect x="11" y="-9" width="7" height="18" rx="2" fill="${K}"/><rect x="19" y="-9" width="7" height="18" rx="2" fill="${K}"/>`;
+const tram=`<rect x="-20" y="-10" width="40" height="18" rx="3" fill="${K}"/><rect x="-16" y="-6" width="8" height="7" fill="${W}"/><rect x="-4" y="-6" width="8" height="7" fill="${W}"/><rect x="8" y="-6" width="8" height="7" fill="${W}"/><path d="M-6,-10 L0,-20 L6,-10 M-10,-22 L10,-22" stroke="${K}" stroke-width="2" fill="none"/><circle cx="-12" cy="11" r="3.5" fill="${K}"/><circle cx="12" cy="11" r="3.5" fill="${K}"/><rect x="-26" y="15" width="52" height="2" fill="${K}"/>`;
+const stripes=(y)=>[30,40,50,60].map(x=>`<rect x="${x}" y="${y}" width="6" height="10" fill="${K}"/>`).join('');
+const dArrow=(x1,x2,y)=>`<line x1="${x1+6}" y1="${y}" x2="${x2-6}" y2="${y}" stroke="${K}" stroke-width="3"/><polygon points="${x1},${y} ${x1+8},${y-5} ${x1+8},${y+5}" fill="${K}"/><polygon points="${x2},${y} ${x2-8},${y-5} ${x2-8},${y+5}" fill="${K}"/>`;
+const flipX=s=>`<g transform="translate(100 0) scale(-1 1)">${s}</g>`;
+const r5a=arrow([[62,74],[62,44]].concat(arcPts(50,44,12,0,-180,10)).concat([[38,64]]),7);
+const r8a=arrow([[40,80],[40,58],[60,40],[60,22]],7);
+const r25c=arrow([[58,80],[58,22]],7)+arrow([[58,56],[58,50],[30,50]],7);
+const a3a=arrow([[50,80],[50,72],[42,64],[58,52],[42,40],[50,30],[50,24]],6);
+const a4a=arrow([[56,80],[56,66],[42,58],[42,46],[58,36],[58,22]],7);
+const a7a=`<rect x="48" y="22" width="12" height="56" fill="${K}"/><rect x="26" y="40" width="24" height="10" fill="${K}"/>`;
+const a10a=`<rect x="48" y="22" width="12" height="56" fill="${K}"/>`+line([[52,58],[30,36]],10);
+const a11a=`<rect x="46" y="22" width="12" height="56" fill="${K}"/><rect x="24" y="56" width="24" height="9" fill="${K}"/><rect x="56" y="32" width="24" height="9" fill="${K}"/>`;
+const a13a=`<rect x="48" y="22" width="12" height="56" fill="${K}"/>`+line([[28,76],[52,46]],10);
+const a21b=line([[64,78],[64,22]],7)+line([[34,78],[34,58],[46,44],[46,22]],7);
+const a21d=line([[64,78],[64,22]],7)+line([[46,78],[46,58],[34,44],[34,22]],7);
+const tTxt=(t,y=60,s=20)=>txt(t,50,y,s);
+const MORE=[
+// ---- regulamentação ----
+{code:'R-5b',name:'Proibido retornar à direita',group:'reg',svg:reg(flipX(r5a),true),meaning:'É proibido fazer o retorno (meia-volta) pela direita.',tip:'Seta em "U" para a direita, cortada pela faixa vermelha.'},
+{code:'R-8a',name:'Proibido mudar de faixa ou pista da esquerda para a direita',group:'reg',svg:reg(r8a,true),meaning:'Quem está na faixa da esquerda não pode passar para a da direita naquele trecho.',tip:'Seta que "pula" para a direita, cortada pela faixa vermelha.'},
+{code:'R-8b',name:'Proibido mudar de faixa ou pista da direita para a esquerda',group:'reg',svg:reg(flipX(r8a),true),meaning:'Quem está na faixa da direita não pode passar para a da esquerda naquele trecho.',tip:'Seta que "pula" para a esquerda, cortada pela faixa vermelha.'},
+{code:'R-17',name:'Peso máximo permitido por eixo',group:'reg',svg:reg(g(axleP,50,40,0.95)+tTxt('10t',72,20)),meaning:'Nenhum eixo do veículo pode transmitir à via um peso maior que o indicado. Comum em pontes e viadutos.',tip:'Desenho de um eixo com rodas e o número em toneladas. Não confunda com a R-14, que limita o peso TOTAL.'},
+{code:'R-18',name:'Comprimento máximo permitido',group:'reg',svg:reg(tTxt('15m',52,22)+dArrow(24,76,66)),meaning:'Só podem passar veículos (ou conjuntos) com comprimento até o valor indicado.',tip:'Número em metros com uma seta de duas pontas na horizontal.'},
+{code:'R-21',name:'Alfândega',group:'reg',svg:reg(txt('ALFÂNDEGA',50,55,10.5)),meaning:'Obriga a parar no posto de fiscalização da alfândega (fronteira ou aduana).',tip:'A palavra "ALFÂNDEGA" dentro do círculo vermelho.'},
+{code:'R-22',name:'Uso obrigatório de corrente',group:'reg',svg:reg(`<circle cx="50" cy="50" r="22" fill="${K}"/><circle cx="50" cy="50" r="9" fill="${W}"/>`+[0,45,90,135].map(a=>`<line x1="50" y1="28" x2="50" y2="38" stroke="${W}" stroke-width="3" transform="rotate(${a} 50 50)"/><line x1="50" y1="62" x2="50" y2="72" stroke="${W}" stroke-width="3" transform="rotate(${a} 50 50)"/>`).join('')),meaning:'Obriga o uso de correntes nos pneus, em trechos com neve ou gelo.',tip:'Pneu com correntes. Raríssima no Brasil, mas pode cair na prova.'},
+{code:'R-23',name:'Conserve-se à direita',group:'reg',noQuiz:true,svg:reg(`<line x1="40" y1="24" x2="40" y2="76" stroke="${K}" stroke-width="3" stroke-dasharray="7 5"/>`+arrow([[58,78],[58,24]],8)),meaning:'Determina que o condutor circule pela faixa da direita, deixando a esquerda livre para ultrapassagens.',tip:'Lembre do nome: "conserve-se", ou seja, mantenha-se à direita.'},
+{code:'R-24a',name:'Sentido de circulação da via ou pista',group:'reg',svg:rect(W,arrow([[24,40],[116,40]],12),K),meaning:'Indica o sentido único de circulação: siga apenas no sentido da seta.',tip:'É uma placa de regulamentação RETANGULAR: branca com uma seta preta.'},
+{code:'R-24b',name:'Passagem obrigatória',group:'reg',noQuiz:true,svg:reg(arrow([[38,30],[62,66]],8)),meaning:'Obriga a passar pelo lado indicado pela seta, por exemplo, à direita de uma ilha ou de um obstáculo.',tip:'Seta inclinada indicando por qual lado do obstáculo passar.'},
+{code:'R-25c',name:'Siga em frente ou à esquerda',group:'reg',svg:reg(r25c),meaning:'Só é permitido seguir em frente ou virar à esquerda.',tip:'Seta reta com um ramo para a esquerda. Sem faixa vermelha = obrigação.'},
+{code:'R-25d',name:'Siga em frente ou à direita',group:'reg',svg:reg(flipX(r25c)),meaning:'Só é permitido seguir em frente ou virar à direita.',tip:'Seta reta com um ramo para a direita.'},
+{code:'R-27',name:'Ônibus, caminhões e veículos de grande porte, mantenham-se à direita',group:'reg',svg:reg(pic('truck',50,40,0.8)+arrow([[40,58],[62,74]],6)),meaning:'Veículos grandes e lentos devem circular pela faixa da direita.',tip:'Caminhão com uma seta apontando para a direita.'},
+{code:'R-30',name:'Pedestre, ande pela esquerda',group:'reg',svg:reg(pic('ped',58,48,0.95)+arrow([[44,72],[26,72]],5)),meaning:'Os pedestres devem andar pelo lado esquerdo.',tip:'Pedestre com seta para a esquerda.'},
+{code:'R-31',name:'Pedestre, ande pela direita',group:'reg',svg:reg(pic('ped',42,48,0.95)+arrow([[56,72],[74,72]],5)),meaning:'Os pedestres devem andar pelo lado direito.',tip:'Pedestre com seta para a direita.'},
+{code:'R-32',name:'Circulação exclusiva de ônibus',group:'reg',skip:true},
+{code:'R-35a',name:'Ciclista, transite à esquerda',group:'reg',svg:reg(pic('bike',54,46,0.85)+arrow([[44,72],[26,72]],5)),meaning:'Os ciclistas devem circular pelo lado esquerdo.',tip:'Bicicleta com seta para a esquerda.'},
+{code:'R-35b',name:'Ciclista, transite à direita',group:'reg',svg:reg(pic('bike',46,46,0.85)+arrow([[56,72],[74,72]],5)),meaning:'Os ciclistas devem circular pelo lado direito.',tip:'Bicicleta com seta para a direita.'},
+{code:'R-36a',name:'Ciclistas à esquerda, pedestres à direita',group:'reg',svg:reg(`<line x1="50" y1="16" x2="50" y2="84" stroke="${K}" stroke-width="3"/>`+pic('bike',32,52,0.6)+pic('ped',68,52,0.75)),meaning:'Via compartilhada e dividida: ciclistas do lado esquerdo e pedestres do lado direito.',tip:'Linha no meio: bicicleta à esquerda, pedestre à direita.'},
+{code:'R-36b',name:'Pedestres à esquerda, ciclistas à direita',group:'reg',svg:reg(`<line x1="50" y1="16" x2="50" y2="84" stroke="${K}" stroke-width="3"/>`+pic('ped',32,52,0.75)+pic('bike',68,52,0.6)),meaning:'Via compartilhada e dividida: pedestres do lado esquerdo e ciclistas do lado direito.',tip:'Linha no meio: pedestre à esquerda, bicicleta à direita.'},
+{code:'R-40',name:'Trânsito proibido a carros de mão',group:'reg',svg:reg(g(wheelbarrow,50,52,1.1),true),meaning:'Carrinhos de mão e carroças empurradas por pessoas não podem circular.',tip:'Carrinho de mão cortado pela faixa vermelha.'},
+// ---- advertência ----
+{code:'A-3b',name:'Pista sinuosa à direita',group:'adv',svg:adv(flipX(a3a)),meaning:'Várias curvas seguidas adiante, começando pela direita.',tip:'Seta em zigue-zague começando para a direita.'},
+{code:'A-4a',name:'Curva acentuada em "S" à esquerda',group:'adv',svg:adv(a4a),meaning:'Duas curvas fechadas seguidas, a primeira à esquerda. Reduza bem a velocidade.',tip:'"Acentuada" = desenho com ângulos (quinas).'},
+{code:'A-4b',name:'Curva acentuada em "S" à direita',group:'adv',svg:adv(flipX(a4a)),meaning:'Duas curvas fechadas seguidas, a primeira à direita.',tip:'Desenho com quinas, começando para a direita.'},
+{code:'A-5a',name:'Curva em "S" à esquerda',group:'adv',svg:adv(arrow(sineP(-1),7)),meaning:'Duas curvas suaves seguidas, a primeira à esquerda.',tip:'Desenho arredondado em "S". Sem quinas = curva suave.'},
+{code:'A-5b',name:'Curva em "S" à direita',group:'adv',svg:adv(arrow(sineP(1),7)),meaning:'Duas curvas suaves seguidas, a primeira à direita.',tip:'"S" arredondado começando para a direita.'},
+{code:'A-7b',name:'Via lateral à direita',group:'adv',svg:adv(flipX(a7a)),meaning:'Uma via entra pela direita adiante.',tip:'Traço vertical com um ramo saindo para a direita.'},
+{code:'A-10a',name:'Entroncamento oblíquo à esquerda',group:'adv',svg:adv(a10a),meaning:'Uma via chega em diagonal pela esquerda.',tip:'Ramo inclinado, não em ângulo reto.'},
+{code:'A-10b',name:'Entroncamento oblíquo à direita',group:'adv',svg:adv(flipX(a10a)),meaning:'Uma via chega em diagonal pela direita.',tip:'Ramo inclinado para a direita.'},
+{code:'A-11a',name:'Junções sucessivas contrárias, primeira à esquerda',group:'adv',svg:adv(a11a),meaning:'Duas vias laterais próximas: a primeira entra pela esquerda e a seguinte pela direita.',tip:'Dois ramos, um de cada lado, em alturas diferentes.'},
+{code:'A-11b',name:'Junções sucessivas contrárias, primeira à direita',group:'adv',svg:adv(flipX(a11a)),meaning:'Duas vias laterais próximas: a primeira entra pela direita e a seguinte pela esquerda.',tip:'O ramo de baixo (o primeiro) fica à direita.'},
+{code:'A-13a',name:'Confluência à esquerda',group:'adv',svg:adv(a13a),meaning:'Outra via se junta à sua pela esquerda, no mesmo sentido. Cuidado com quem vai entrar.',tip:'Ramo de baixo se unindo à via principal.'},
+{code:'A-13b',name:'Confluência à direita',group:'adv',svg:adv(flipX(a13a)),meaning:'Outra via se junta à sua pela direita, no mesmo sentido.',tip:'Ramo vindo de baixo, pela direita.'},
+{code:'A-16',name:'Bonde',group:'adv',svg:adv(g(tram,50,50,1)),meaning:'Atenção: trilhos e bondes ou veículos sobre trilhos na via.',tip:'Veículo com haste no teto (pantógrafo).'},
+{code:'A-19',name:'Depressão',group:'adv',svg:adv(`<path d="M26,56 L34,56 Q50,80 66,56 L74,56 L74,50 L26,50 Z" fill="${K}"/>`),meaning:'Afundamento na pista adiante. Reduza a velocidade.',tip:'É o contrário da lombada: uma "valeta".'},
+{code:'A-20a',name:'Declive acentuado',group:'adv',svg:adv(`<polygon points="26,44 26,68 76,68" fill="${K}"/>`+txt('10%',60,52,13)),meaning:'Descida forte adiante. Use marcha reduzida (freio motor) e não desça em ponto morto.',tip:'Rampa descendo para a direita, com a porcentagem.'},
+{code:'A-20b',name:'Aclive acentuado',group:'adv',svg:adv(`<polygon points="74,44 74,68 24,68" fill="${K}"/>`+txt('10%',40,52,13)),meaning:'Subida forte adiante. Veículos pesados ficam lentos: cuidado ao ultrapassar.',tip:'Rampa subindo para a direita, com a porcentagem.'},
+{code:'A-21b',name:'Estreitamento de pista à esquerda',group:'adv',svg:adv(a21b),meaning:'A pista fica mais estreita do lado esquerdo.',tip:'Só a linha da esquerda "entra".'},
+{code:'A-21c',name:'Estreitamento de pista à direita',group:'adv',svg:adv(flipX(a21b)),meaning:'A pista fica mais estreita do lado direito.',tip:'Só a linha da direita "entra".'},
+{code:'A-21d',name:'Alargamento de pista à esquerda',group:'adv',svg:adv(a21d),meaning:'A pista fica mais larga do lado esquerdo.',tip:'A linha da esquerda "abre".'},
+{code:'A-21e',name:'Alargamento de pista à direita',group:'adv',svg:adv(flipX(a21d)),meaning:'A pista fica mais larga do lado direito.',tip:'A linha da direita "abre".'},
+{code:'A-23',name:'Ponte móvel',group:'adv',svg:adv(line([[22,64],[44,46]],6)+line([[78,64],[56,46]],6)+`<path d="M30,74 q5,-4 10,0 t10,0 t10,0 t10,0" fill="none" stroke="${K}" stroke-width="3"/>`),meaning:'Ponte que se levanta para a passagem de barcos. Respeite a sinalização e a cancela.',tip:'Duas partes da ponte levantadas sobre a água.'},
+{code:'A-25',name:'Mão dupla adiante',group:'adv',noQuiz:true,svg:adv(arrow([[40,80],[40,26]],7)+arrow([[60,48],[60,80]],7)+`<line x1="50" y1="30" x2="50" y2="78" stroke="${K}" stroke-width="2" stroke-dasharray="4 4"/>`),meaning:'Avisa que, adiante, a via deixa de ser de sentido único e passa a ter trânsito nos dois sentidos.',tip:'Prepare-se para encontrar veículos vindo de frente.'},
+{code:'A-26a',name:'Sentido único',group:'adv',svg:adv(arrow([[50,80],[50,22]],9)),meaning:'Avisa que a via tem trânsito em um só sentido.',tip:'Uma única seta, em fundo amarelo.'},
+{code:'A-27',name:'Área com desmoronamento',group:'adv',svg:adv(`<polygon points="22,30 22,72 50,72" fill="${K}"/><circle cx="44" cy="46" r="4" fill="${K}"/><circle cx="54" cy="56" r="5" fill="${K}"/><circle cx="62" cy="68" r="4" fill="${K}"/>`),meaning:'Risco de queda de pedras ou terra na pista, comum em serras e encostas.',tip:'Encosta com pedras caindo.'},
+{code:'A-29',name:'Projeção de cascalho',group:'adv',svg:adv(pic('car',56,54,0.75)+[[30,48],[26,56],[34,60],[24,64],[32,68]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.4" fill="${K}"/>`).join('')),meaning:'Pista com cascalho solto, que pode ser lançado pelos pneus. Reduza e aumente a distância.',tip:'Carro jogando pedrinhas para trás.'},
+{code:'A-30b',name:'Passagem sinalizada de ciclistas',group:'adv',svg:adv(pic('bike',50,44,0.85)+stripes(64)),meaning:'Travessia de ciclistas adiante.',tip:'Bicicleta sobre faixas no chão.'},
+{code:'A-30c',name:'Trânsito compartilhado por ciclistas e pedestres',group:'adv',svg:adv(pic('bike',38,56,0.6)+pic('ped',62,52,0.8)),meaning:'Ciclistas e pedestres dividem o mesmo espaço adiante.',tip:'Bicicleta e pedestre lado a lado.'},
+{code:'A-33b',name:'Passagem sinalizada de escolares',group:'adv',svg:adv(g(`<g transform="translate(-9 3) scale(.8)">${P.ped}</g><g transform="translate(9 6) scale(.62)">${P.ped}</g>`,50,42,0.9)+stripes(66)),meaning:'Travessia de estudantes adiante. Redobre a atenção e pare se houver crianças atravessando.',tip:'Crianças sobre faixas no chão.'},
+{code:'A-34',name:'Crianças',group:'adv',svg:adv(kids+`<circle cx="66" cy="66" r="5" fill="${K}"/>`),meaning:'Crianças brincando ou circulando perto da via (parques, áreas de lazer).',tip:'Crianças com uma bola.'},
+{code:'A-38',name:'Largura limitada',group:'adv',svg:adv(`<polygon points="22,40 22,60 32,50" fill="${K}"/><polygon points="78,40 78,60 68,50" fill="${K}"/>`+txt('2,5 m',50,55,11)),meaning:'Adiante, só passam veículos com largura até o valor indicado.',tip:'Triângulos dos lados apontando para o número. A R-16 é a regra no local.'},
+{code:'A-42a',name:'Início de pista dupla',group:'adv',svg:adv(line([[36,80],[36,56],[28,40],[28,22]],5)+line([[64,80],[64,56],[72,40],[72,22]],5)+`<polygon points="50,46 44,56 44,22 56,22 56,56" fill="${K}"/>`),meaning:'A pista passa a ser dupla, com canteiro separando os sentidos.',tip:'Um canteiro "nasce" no meio da pista.'},
+{code:'A-42b',name:'Fim de pista dupla',group:'adv',svg:adv(line([[28,80],[28,62],[36,46],[36,22]],5)+line([[72,80],[72,62],[64,46],[64,22]],5)+`<polygon points="50,56 44,46 44,80 56,80 56,46" fill="${K}"/>`),meaning:'Acaba o canteiro central: adiante, os dois sentidos ficam lado a lado. Cuidado com veículos de frente.',tip:'O canteiro "termina" no meio da pista.'},
+{code:'A-42c',name:'Pista dividida',group:'adv',svg:adv(line([[36,80],[36,66],[28,56],[28,44],[36,34],[36,22]],5)+line([[64,80],[64,66],[72,56],[72,44],[64,34],[64,22]],5)+`<polygon points="50,62 44,54 44,46 50,38 56,46 56,54" fill="${K}"/>`),meaning:'Há uma ilha ou obstáculo no meio da pista adiante: cada sentido passa por um lado.',tip:'Uma "ilha" no centro da pista.'},
+{code:'A-44',name:'Vento lateral',group:'adv',svg:adv(`<rect x="30" y="28" width="4" height="48" fill="${K}"/><polygon points="34,30 74,36 74,44 34,48" fill="${K}"/><line x1="46" y1="31" x2="46" y2="47" stroke="${YEL}" stroke-width="3"/><line x1="58" y1="33" x2="58" y2="45" stroke="${YEL}" stroke-width="3"/>`),meaning:'Trecho com ventos fortes vindos do lado, comum em pontes e serras. Segure firme o volante.',tip:'Uma biruta (saco de vento) na haste.'},
+{code:'A-46',name:'Peso bruto total limitado',group:'adv',svg:adv(pic('truck',50,42,0.85)+txt('10t',50,72,16)),meaning:'Adiante há limite de peso total para os veículos. A R-14 é a regra no local.',tip:'Caminhão com o número em toneladas.'},
+{code:'A-47',name:'Peso limitado por eixo',group:'adv',svg:adv(g(axleP,50,42,0.85)+txt('6t',50,72,16)),meaning:'Adiante há limite de peso por eixo. A R-17 é a regra no local.',tip:'Eixo com rodas e o número em toneladas.'},
+{code:'A-48',name:'Comprimento limitado',group:'adv',svg:adv(pic('truck',50,42,0.85)+dArrow(26,74,60)+txt('15m',50,76,12)),meaning:'Adiante há limite de comprimento para os veículos. A R-18 é a regra no local.',tip:'Caminhão com seta de duas pontas e o número em metros.'},
+].filter(s=>!s.skip);
+SIGNS.push(...MORE);
+// correções de nomes e significados
+(function(){const f=c=>SIGNS.find(s=>s.code===c);
+ const r33=f('R-33');if(r33)r33.name='Sentido de circulação na rotatória';
+ const a26=f('A-26b');if(a26){a26.meaning='Avisa que a via tem trânsito nos dois sentidos.';a26.tip='Duas setas opostas. Diferente da A-26a (uma seta só, sentido único).';}
+ const a45=f('A-45');if(a45)a45.svg=adv(`<rect x="44" y="36" width="12" height="42" fill="${K}"/><rect x="30" y="26" width="40" height="10" fill="${K}"/>`);
+})();
+// ordem natural dos códigos (R-4a antes de R-10, etc.)
+const codeKey=c=>{const m=c.match(/^([A-Z])-(\d+)([a-e]?)/);return m?[m[1],+m[2],m[3]]:[c,0,''];};
+window.cmpSignCode=(a,b)=>{const x=codeKey(a.code),y=codeKey(b.code);return x[0]<y[0]?-1:x[0]>y[0]?1:x[1]-y[1]||(x[2]<y[2]?-1:x[2]>y[2]?1:0);};
+
 const GROUPS={reg:{name:'Regulamentação',color:'#ef4444',desc:'Obrigam, limitam ou proíbem. Desobedecer é infração.'},
  adv:{name:'Advertência',color:'#f59e0b',desc:'Alertam sobre perigos ou situações adiante.'},
  obra:{name:'Obras',color:'#ea580c',desc:'Sinalização temporária: cor laranja.'},
@@ -185,6 +278,7 @@ window.renderSignList=function(){
   const q=(document.getElementById('signSearch')||{}).value||'';
   const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const list=SIGNS.filter(s=>q?norm(s.name+' '+s.code+' '+s.meaning).includes(norm(q)):s.group===curGroup);
+  if(!q&&(curGroup==='reg'||curGroup==='adv'))list.sort(cmpSignCode);
   document.getElementById('signTabs').innerHTML=tabs;
   document.getElementById('signGroupDesc').textContent=q?`${list.length} resultado(s) para "${q}"`:GROUPS[curGroup].desc;
   document.getElementById('signGrid').innerHTML=list.map(s=>`<div class="sign-card" onclick="openSign('${s.code}')"><div class="sign-img">${s.svg}</div><div class="sign-code">${s.code}</div><div class="sign-name">${s.name}</div></div>`).join('')||'<p style="color:var(--gray);font-size:13px">Nenhuma placa encontrada.</p>';
@@ -214,7 +308,7 @@ function makeSignQuestion(s){
   return {sign:s,options:opts,correct:opts.indexOf(s.name)};
 }
 window.startSignQuiz=function(){
-  const pool=shuf(SIGNS.filter(s=>s.group!=='aux'&&!s.code.startsWith('Serviço')));
+  const pool=shuf(SIGNS.filter(s=>s.group!=='aux'&&!s.noQuiz&&!s.code.startsWith('Serviço')));
   signQuiz={qs:pool.slice(0,10).map(makeSignQuestion),i:0,score:0,answered:false};
   document.getElementById('signListView').style.display='none';
   document.getElementById('signQuizView').style.display='block';
@@ -264,7 +358,9 @@ window.exitSignQuiz=function(){
 // ---------- Questões de placas no simulado ----------
 if(typeof QUESTIONS!=="undefined"){
   const base=SIGNS.filter(s=>['reg','adv'].includes(s.group));
+  // (a ordem do array mantém os ids das questões antigas)
   base.forEach((s,idx)=>{
+    if(s.noQuiz)return;
     const q=makeSignQuestion(s);
     QUESTIONS.push({id:1000+idx,theme:'Legislação',
       text:`<div class="sign-in-q">${s.svg}</div>O que significa esta placa?`,

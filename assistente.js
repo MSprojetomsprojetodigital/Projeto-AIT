@@ -44,7 +44,7 @@ const INF=[
  {k:['sem atencao','distraido','dirigir distraido'],t:'Dirigir sem atenção ou sem os cuidados indispensáveis',nat:'leve',art:'169'},
 ];
 
-const SUG=['Quanto é a multa por avançar o sinal vermelho?','Quantos pontos perde quem usa celular?','O que significa a placa R-6c?','Com quantos pontos a CNH é suspensa?','Minha CNH foi cassada, o que faço?','Preciso de um advogado de trânsito'];
+const SUG=['Quanto é a multa por avançar o sinal vermelho?','Quantas toneladas pode ter cada eixo do caminhão?','Quantos pontos perde quem usa celular?','O que significa a placa R-6c?','Com quantos pontos a CNH é suspensa?','Minha CNH foi cassada, o que faço?','Preciso de um advogado de trânsito'];
 
 let chat=[];
 function st(){return state;}
@@ -153,6 +153,14 @@ function answer(q){
   // 5) excesso de velocidade
   if(has(n,['velocidade','radar','acima do limite','correr demais','excesso de velocidade','km/h','km por hora'])&&has(n,['multa','ponto','quanto','valor','infra','acima','excesso','radar'])){
     return `<strong>Excesso de velocidade (Art. 218):</strong><br>• Até 20% acima: <strong>média</strong>, 4 pontos, ${brl(NAT.media.v)}<br>• De 20% a 50% acima: <strong>grave</strong>, 5 pontos, ${brl(NAT.grave.v)}<br>• Mais de 50% acima: <strong>gravíssima</strong>, 7 pontos, multa ×3 = ${brl(NAT.gravissima.v*3)} e <strong>suspensão</strong> do direito de dirigir.${acts([['📖 Ver Art. 218',"openLaw('art218')"],['📖 Limites de velocidade',"openLaw('art61')"]])}`;
+  }
+
+  // 5b) caminhões: peso por eixo e dimensões
+  if(has(n,['eixo','tonelada','toneladas','peso maximo','pbt','tandem','rodagem dupla','peso do caminhao','quanto pesa'])){
+    return `<strong>Peso máximo por eixo (Resolução CONTRAN 882/2021):</strong><br>• Eixo isolado com 2 pneus: <strong>6 t</strong><br>• Eixo isolado com 4 pneus (rodagem dupla): <strong>10 t</strong><br>• 2 eixos direcionais: <strong>12 t</strong><br>• 2 eixos em tandem: <strong>17 t</strong> (não em tandem: 15 t)<br>• 3 eixos em tandem (semirreboque): <strong>25,5 t</strong><br><br>Exemplos: toco 16 t · truck 23 t · bitruck 29 t. Na balança, a tolerância é de 12,5% por eixo e 5% no peso total.${acts([['🚚 Aula sobre caminhões',"openApostila('pesos')"],['📖 Ver Art. 99',"openLaw('art99')"]])}`;
+  }
+  if(has(n,['comprimento','largura','altura'])&&has(n,['caminhao','carreta','onibus','veiculo','maxim','bitrem','rodotrem'])){
+    return `<strong>Dimensões máximas (sem autorização especial):</strong><br>• Largura: <strong>2,60 m</strong><br>• Altura: <strong>4,40 m</strong><br>• Comprimento do veículo simples: <strong>14 m</strong><br>• Cavalo + semirreboque: <strong>19,30 m</strong> (antes era 18,60 m)<br>• Caminhão ou ônibus + reboque: <strong>19,80 m</strong><br><br>Acima disso, só com AET (Autorização Especial de Trânsito).${acts([['🚚 Aula sobre caminhões',"openApostila('pesos')"]])}`;
   }
 
   // 6) infração específica
