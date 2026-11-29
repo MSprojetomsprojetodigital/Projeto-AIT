@@ -9,6 +9,7 @@ const SEG=200, RW=2000, CAM_H=1000, DRAW=170;
 const DEPTH=1/Math.tan(50*Math.PI/180);
 const PLAYER_Z=CAM_H*DEPTH;
 const K=70; // unidades por segundo para cada km/h
+const STOPGAP=2400; // a frente do carro fica antes da linha de retenção
 const W=960, H=540;
 
 const THEMES={
@@ -57,7 +58,7 @@ function trafficLight(c,x,y,f,state){
     if(state===k){c.globalAlpha=.35;c.beginPath();c.arc(x,cy,110*f,0,7);c.fill();c.globalAlpha=1;}
   });
 }
-function carRear(c,x,y,w,col,brake,hazard,t){
+function carRear(c,x,y,w,col,brake,hazard,t,sig){
   const h=w*.62;
   rr(c,x-w/2,y-h,w,h*.86,w*.1);c.fillStyle=col;c.fill();
   rr(c,x-w*.36,y-h*1.22,w*.72,h*.48,w*.12);c.fillStyle=col;c.fill();
@@ -65,6 +66,7 @@ function carRear(c,x,y,w,col,brake,hazard,t){
   const on=brake||(hazard&&Math.floor(t*2)%2===0);
   c.fillStyle=on?'#ff3b3b':'#9b1c1c';rr(c,x-w*.46,y-h*.78,w*.18,h*.16,3);c.fill();rr(c,x+w*.28,y-h*.78,w*.18,h*.16,3);c.fill();
   if(hazard&&Math.floor(t*2)%2===0){c.fillStyle='#fbbf24';rr(c,x-w*.46,y-h*.58,w*.1,h*.08,2);c.fill();rr(c,x+w*.36,y-h*.58,w*.1,h*.08,2);c.fill();}
+  if(sig&&Math.floor(t*2.5)%2===0){c.fillStyle='#fbbf24';const sx=sig<0?x-w*.5:x+w*.36;rr(c,sx,y-h*.6,w*.14,h*.12,3);c.fill();c.globalAlpha=.35;c.beginPath();c.arc(sx+w*.07,y-h*.54,w*.12,0,7);c.fill();c.globalAlpha=1;}
   c.fillStyle='#e5e7eb';c.fillRect(x-w*.14,y-h*.52,w*.28,h*.13);
   c.fillStyle='#111';c.fillRect(x-w*.44,y-h*.16,w*.16,h*.18);c.fillRect(x+w*.28,y-h*.16,w*.16,h*.18);
 }
@@ -74,10 +76,11 @@ function carFront(c,x,y,w,col){
   c.fillStyle='#fef9c3';c.beginPath();c.arc(x-w*.33,y-h*.6,w*.08,0,7);c.arc(x+w*.33,y-h*.6,w*.08,0,7);c.fill();
   c.fillStyle='#111';c.fillRect(x-w*.2,y-h*.48,w*.4,h*.12);c.fillRect(x-w*.44,y-h*.16,w*.16,h*.18);c.fillRect(x+w*.28,y-h*.16,w*.16,h*.18);
 }
-function truckRear(c,x,y,w,col,brake){
+function truckRear(c,x,y,w,col,brake,sig,t){
   const h=w*1.15;rr(c,x-w/2,y-h,w,h*.92,w*.04);c.fillStyle=col;c.fill();
   c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=Math.max(1,w*.01);c.beginPath();c.moveTo(x,y-h);c.lineTo(x,y-h*.1);c.stroke();
   c.fillStyle=brake?'#ff3b3b':'#9b1c1c';c.fillRect(x-w*.46,y-h*.16,w*.12,w*.07);c.fillRect(x+w*.34,y-h*.16,w*.12,w*.07);
+  if(sig&&Math.floor(t*2.5)%2===0){c.fillStyle='#fbbf24';c.fillRect(sig<0?x-w*.5:x+w*.38,y-h*.26,w*.12,w*.07);}
   c.fillStyle='#facc15';c.fillRect(x-w*.5,y-h*.08,w,w*.05);
   c.fillStyle='#111';[-.4,-.25,.25,.4].forEach(k=>c.fillRect(x+w*k-w*.06,y-h*.07,w*.12,h*.08));
 }
@@ -152,7 +155,8 @@ function createSim(canvas,route,opts){
   const c=canvas.getContext('2d');
   const segs=buildRoad(route);
   const S={pos:0,speed:0,cruise:0,target:0,x:.5,tx:.5,t:0,sky:0,lights:{},fog:0,fogT:0,head:false,truck:!!route.truck,
-    queue:[],speaking:false,stop:null,card:null,cardT:0,sub:'',limit:null,ended:false,brake:false,overtake:null,peds:{},veh:[],paused:true,ix:0,mode:'ok',okText:'',okT:0,rp:null,shake:0,flash:0};
+    queue:[],speaking:false,stop:null,card:null,cardT:0,sub:'',limit:null,ended:false,brake:false,overtake:null,peds:{},veh:[],paused:true,ix:0,mode:'ok',okText:'',okT:0,rp:null,shake:0,flash:0,sig:0,sigT:0,lanePend:null};
+  S.limit=route.limit0||null;
   const items=route.items.slice().sort((a,b)=>a.at-b.at);
   // sprites estáticos
   items.forEach(it=>{
@@ -180,7 +184,7 @@ function createSim(canvas,route,opts){
   function fire(it){
     if(it.say)say(it.say);
     if(it.speed!=null){S.cruise=it.speed;}
-    if(it.lane!=null)S.tx=it.lane;
+    if(it.lane!=null)changeLane(it.lane);
     if(it.card)S.card=it.card,S.cardT=it.cardFor||7;
     if(it.limit!=null)S.limit=it.limit;
     if(it.fog!=null)S.fogT=it.fog?1:0;
@@ -197,7 +201,7 @@ function createSim(canvas,route,opts){
   // ---------- replay: "e se fosse errado?" ----------
   function startReplay(r){
     S.saved={pos:S.pos,cruise:S.cruise,limit:S.limit,tx:S.tx,x:S.x,lights:Object.assign({},S.lights),veh:S.veh.map(v=>v.z),fog:S.fogT,card:S.card,cardT:S.cardT};
-    S.mode='wrong';S.rp=Object.assign({phase:'drive',p:0,hold:0},r);S.stop=null;S.overtake=null;S.okT=0;
+    S.sig=0;S.lanePend=null;S.mode='wrong';S.rp=Object.assign({phase:'drive',p:0,hold:0},r);S.stop=null;S.overtake=null;S.okT=0;
     S.pos=r.from*SEG-PLAYER_Z;S.speed=r.speed||50;S.cruise=r.speed||50;S.card=null;
     if(r.lane!=null){S.tx=r.lane;S.x=r.startLane!=null?r.startLane:.5;}
     if(r.light)S.lights[r.light]='red';
@@ -211,7 +215,7 @@ function createSim(canvas,route,opts){
   }
   function endReplay(){
     const v=S.saved;S.veh=S.veh.filter(x=>!x.replay);S.veh.forEach((x,i)=>{if(v.veh[i]!=null)x.z=v.veh[i];});
-    Object.assign(S,{pos:v.pos,cruise:v.cruise,limit:v.limit,tx:v.tx,x:v.x,lights:v.lights,fogT:v.fog,card:null,mode:'ok',rp:null,shake:0,flash:0,speed:v.cruise*.6});
+    Object.assign(S,{sig:0,lanePend:null,pos:v.pos,cruise:v.cruise,limit:v.limit,tx:v.tx,x:v.x,lights:v.lights,fogT:v.fog,card:null,mode:'ok',rp:null,shake:0,flash:0,speed:v.cruise*.6});
     say('Agora, de volta ao jeito certo. Vamos continuar.');
   }
   function updateReplay(dt,carZ){
@@ -247,6 +251,15 @@ function createSim(canvas,route,opts){
     S.veh.forEach(v=>{if(!v.replay)v.z+=v.kmh*K*dt;});
     if(S.cardT>0){S.cardT-=dt;}
   }
+  // mudança de faixa: liga a seta, espera 1,5 s e só depois muda
+  function changeLane(target){
+    if(Math.abs(target-S.tx)<.02&&S.lanePend==null)return;
+    S.lanePend=target;S.sig=target<S.x?-1:1;S.sigT=0;
+  }
+  function updateLane(dt){
+    if(S.lanePend!=null){S.sigT+=dt;if(S.sigT>=1.5){S.tx=S.lanePend;S.lanePend=null;S.sigT=0;}}
+    else if(S.sig){S.sigT+=dt;if(Math.abs(S.x-S.tx)<.004&&S.sigT>.6){S.x=S.tx;S.sig=0;}}
+  }
   function startWalk(id){const p=S.peds[id];if(p&&p.start==null)p.start=S.t;}
 
   function update(dt){
@@ -256,10 +269,14 @@ function createSim(canvas,route,opts){
     if(S.mode==='wrong'){updateReplay(dt,S.pos+PLAYER_Z);return;}
     const carZ=S.pos+PLAYER_Z, carSeg=Math.floor(carZ/SEG);
     while(S.ix<items.length&&items[S.ix].at<=carSeg){fire(items[S.ix]);S.ix++;}
-    // alvo de velocidade
-    let tgt=S.cruise;
+    // placas de velocidade: o limite vale a partir da placa
+    items.forEach(it=>{if(it.speedSign&&it.at<=carSeg&&!it._passed){it._passed=true;S.limit=it.speedSign;}});
+    // alvo de velocidade (nunca acima do limite)
+    let tgt=S.cruise;if(S.limit)tgt=Math.min(tgt,S.limit);
+    for(const it of items){if(!it.speedSign||it._passed)continue;const dseg=it.at-carSeg;if(dseg>400)break;
+      if(S.limit&&it.speedSign<S.limit)tgt=Math.min(tgt,it.speedSign+Math.max(0,dseg-25)*.12);}
     if(S.stop){
-      const d=S.stop.seg*SEG-carZ;
+      const d=S.stop.seg*SEG-STOPGAP-carZ;
       if(!S.stop.arrived){
         const maxv=Math.sqrt(Math.max(0,2*9000*Math.max(0,d-40)))/K;tgt=Math.min(tgt,maxv);
         if(d<=60&&S.speed<3){S.stop.arrived=true;S.speed=0;if(S.stop.ped)startWalk(S.stop.ped);}
@@ -273,21 +290,25 @@ function createSim(canvas,route,opts){
       }
     }
     // ritmo: o carro não passa à frente da explicação do instrutor
-    if(S.speaking||S.queue.length){
+    const passing=S.overtake||S.x<0||S.tx<0||S.lanePend!=null;
+    if(!passing&&(S.speaking||S.queue.length)){
       let nx=null;for(let j=S.ix;j<items.length&&j<S.ix+12;j++)if(items[j].say||items[j].stop!=null||items[j].end||items[j].replay){nx=items[j];break;}
       if(S.queue.length)tgt=Math.min(tgt,10);
       else if(nx){const rem=Math.max(.6,S.speakEnd-S.t),dist=nx.at*SEG-carZ;tgt=Math.min(tgt,Math.max(10,dist/rem/K));}
     }
-    if(S.endAt!=null&&carSeg>=S.endAt){tgt=0;if(S.speed<1&&!S.speaking&&!S.queue.length){S.ended=true;opts.onEnd&&opts.onEnd();}}
+    if(S.endAt!=null&&carSeg>=S.endAt-14){tgt=0;if(S.speed<1&&!S.speaking&&!S.queue.length){S.ended=true;opts.onEnd&&opts.onEnd();}}
     // ultrapassagem
     if(S.overtake){const v=S.veh.find(x=>x.id===S.overtake.id);if(v){const gap=v.z-carZ;
-      if(S.overtake.phase===0&&gap<2600){S.tx=-.5;S.overtake.phase=1;}
-      if(S.overtake.phase===1&&gap<-1400){S.tx=.5;S.overtake=null;}}}
-    const acc=tgt>S.speed?22:(S.stop?40:30);
+      if(S.overtake.phase===0&&gap<5200){changeLane(-.5);S.overtake.phase=1;}
+      if(S.overtake.phase===1&&gap<-2400){changeLane(.5);S.overtake=null;}}}
+    // durante a ultrapassagem: mantém a velocidade até voltar para a própria faixa
+    if(S.overtake&&S.overtake.phase===1)tgt=Math.max(tgt,Math.min(S.limit||S.cruise,S.cruise));
+        const acc=tgt>S.speed?22:(S.stop?40:30);
     S.brake=tgt<S.speed-2;
     S.speed+=Math.max(-acc*dt,Math.min(acc*dt,tgt-S.speed));
     if(S.speed<0)S.speed=0;
-    S.x+=(S.tx-S.x)*Math.min(1,dt*1.6);
+    updateLane(dt);
+    S.x+=(S.tx-S.x)*Math.min(1,dt*1.2);
     const move=S.speed*K*dt;S.pos=Math.min(S.pos+move,(segs.length-DRAW/4)*SEG);
     const seg=segs[Math.floor((S.pos+PLAYER_Z)/SEG)%segs.length];S.sky+=seg.curve*S.speed*dt*.0009;
     S.veh.forEach(v=>v.z+=v.kmh*K*dt);
@@ -346,7 +367,7 @@ function createSim(canvas,route,opts){
       }else{
         for(let k=-.9;k<.95;k+=.18)band(s,k,k+.09,WHT);
       }
-      if(s.stopline)band(s,.04,.98,WHT,0,.45);
+      if(s.stopline)band(s,.04,.98,WHT);
       maxy=p2.y;
     }
     // sprites e veículos (de longe para perto)
@@ -398,8 +419,8 @@ function createSim(canvas,route,opts){
     if(S.fog>.01){const fg=c.createLinearGradient(0,H*.3,0,H);fg.addColorStop(0,`rgba(226,232,240,${.95*S.fog})`);fg.addColorStop(.45,`rgba(226,232,240,${.75*S.fog})`);fg.addColorStop(1,`rgba(226,232,240,${.25*S.fog})`);c.fillStyle=fg;c.fillRect(0,0,W,H);}
     // carro do aluno
     const bob=S.speed>1?Math.sin(S.t*18)*1.2:0;
-    if(S.truck)truckRear(c,W/2,H-10+bob,210,'#2563eb',S.brake);
-    else{carRear(c,W/2,H-14+bob,260,'#2563eb',S.brake,false,S.t);c.fillStyle='#111';c.font='800 13px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('AIT 2026',W/2,H-14+bob-260*.62*.455);}
+    if(S.truck)truckRear(c,W/2,H-10+bob,210,'#2563eb',S.brake,S.sig,S.t);
+    else{carRear(c,W/2,H-14+bob,260,'#2563eb',S.brake,false,S.t,S.sig);c.fillStyle='#111';c.font='800 13px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('AIT 2026',W/2,H-14+bob-260*.62*.455);}
     // efeitos da batida
     if(S.mode==='wrong'&&S.rp&&S.rp.phase==='hit'){
       const r=S.rp,k=Math.min(1,r.hold*3),wob=Math.sin(S.t*9)*.06;
@@ -430,6 +451,11 @@ function createSim(canvas,route,opts){
     c.fillStyle='#fff';c.font='900 34px Arial';c.textAlign='left';c.textBaseline='middle';c.fillText(String(Math.round(S.speed)),26,H-46);
     const nw=c.measureText(String(Math.round(S.speed))).width;c.font='700 13px Arial';c.fillStyle='#93c5fd';c.fillText('km/h',30+nw,H-40);
     if(S.head){c.fillStyle='#4ade80';c.font='700 11px Arial';c.fillText('● farol baixo',26,H-22);}
+    if(S.sig){const on=Math.floor(S.t*2.5)%2===0;rr(c,S.limit?222:152,H-74,60,60,14);c.fillStyle='rgba(15,23,42,.82)';c.fill();
+      c.fillStyle=on?'#4ade80':'#14532d';const ax=(S.limit?252:182),ay=H-44;c.beginPath();
+      if(S.sig<0){c.moveTo(ax-18,ay);c.lineTo(ax+2,ay-16);c.lineTo(ax+2,ay-7);c.lineTo(ax+18,ay-7);c.lineTo(ax+18,ay+7);c.lineTo(ax+2,ay+7);c.lineTo(ax+2,ay+16);}
+      else{c.moveTo(ax+18,ay);c.lineTo(ax-2,ay-16);c.lineTo(ax-2,ay-7);c.lineTo(ax-18,ay-7);c.lineTo(ax-18,ay+7);c.lineTo(ax-2,ay+7);c.lineTo(ax-2,ay+16);}c.closePath();c.fill();
+      c.font='700 10px Arial';c.textAlign='center';c.fillStyle='#cbd5e1';c.fillText('seta',ax,H-20);}
     if(S.limit){rr(c,152,H-74,60,60,14);c.fillStyle='rgba(15,23,42,.82)';c.fill();speedSign(c,182,H-44,24,S.limit);}
     // legenda com o instrutor
     if(S.sub){
