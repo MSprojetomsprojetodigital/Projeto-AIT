@@ -504,7 +504,7 @@ function endScreen(){
    <button class="btn btn-outline" style="margin-top:8px" onclick="openCertoErrado()">✅❌ Ver Certo × Errado</button></div>`;
   o.style.display='flex';
 }
-window.openSim=function(id){
+window.openSim=function(id,auto){
   const R=window.AIT_PASSEIOS||{};if(!R[id])return;
   simStop();SIM.id=id;
   navigate('screen-sim');
@@ -525,6 +525,7 @@ window.openSim=function(id){
   // primeiro quadro parado
   const draw=()=>{if(!SIM.playing&&SIM.sim)SIM.sim.render();};draw();setTimeout(draw,300);setTimeout(draw,1200);
   setBtn();
+  if(auto)setTimeout(()=>simBegin(),400);
 };
 window.simBegin=function(){const st=document.getElementById('simStart');if(st)st.style.display='none';if(!SIM.playing)simToggle();};
 
@@ -551,8 +552,9 @@ window.openSimMenu=function(){
   simStop();navigate('screen-sim');
   const R=window.AIT_PASSEIOS||{},mods=window.APOSTILA||[];
   const icons={snt:'🛣️',sinal:'🚦',circ:'🚗',inf:'🚨',pesos:'🚛'};
-  document.getElementById('simBody').innerHTML=`<div class="card ce-intro"><img src="/rodinha-avatar.jpg" alt="Instrutor AIT"><div><h3>Dirija com o Instrutor AIT</h3><p>Escolha um passeio. Em cada situação você vê o jeito <b style="color:#4ade80">✅ certo</b> e depois o replay <b style="color:#f87171">❌ errado</b>, com o acidente que ele pode causar.</p></div></div>
-   <div class="sim-list">`+Object.keys(R).map(id=>{const m=mods.find(x=>x.id===id);return `<div class="card" onclick="openSim('${id}')"><div class="sim-ic">${icons[id]||'🚗'}</div><div><h3>${R[id].title}</h3><p style="font-size:12px;color:var(--gray)">${m?'Depois da aula: '+m.title:''}</p></div></div>`;}).join('')+
+  document.getElementById('simBody').innerHTML=`<div class="card ce-intro"><img src="/rodinha-avatar.jpg" alt="Instrutor AIT"><div><h3>Dirija com o Instrutor AIT</h3><p>Primeiro o Instrutor AIT dá a <b>aula em vídeo</b>; no fim, o <b>simulado</b> começa sozinho. Em cada situação você vê o jeito <b style="color:#4ade80">✅ certo</b> e depois o replay <b style="color:#f87171">❌ errado</b>, com o acidente que ele pode causar.</p></div></div>
+   <div class="sim-list">`+Object.keys(R).map(id=>{const m=mods.find(x=>x.id===id);return `<div class="card" style="cursor:default;flex-wrap:wrap"><div class="sim-ic">${icons[id]||'🚗'}</div><div style="flex:1;min-width:0"><h3>${m?m.title:R[id].title}</h3><p style="font-size:12px;color:var(--gray)">Simulado: ${R[id].title}</p></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%">${m?`<button class="btn btn-primary" style="margin:0;padding:9px 4px;font-size:12px" onclick="openAula('${id}')">🎬 Aula + 🚗 simulado</button>`:''}<button class="btn btn-outline" style="margin:0;padding:9px 4px;font-size:12px" onclick="openSim('${id}')">🚗 Só o simulado</button></div></div>`;}).join('')+
    `<div class="card" onclick="openCertoErrado()"><div class="sim-ic">✅</div><div><h3>Galeria Certo × Errado</h3><p style="font-size:12px;color:var(--gray)">Imagens lado a lado do que fazer e do que nunca fazer</p></div></div></div>`;
 };
 // para a voz e a animação ao sair da tela

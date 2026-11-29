@@ -135,7 +135,7 @@ function buildScenes(mod,idx){
     out.push({title:s.title,html:`<h3 class="aula-h">${s.title}</h3>`+box.innerHTML,lines:intro.concat(nodeSpeech(box))});
   });
   out.push({title:'Fim da aula',end:true,html:`<div class="aula-cover"><div style="font-size:54px">🎉</div><h2>Muito bem!</h2><p>Você terminou a aula <strong>${mod.title}</strong>.</p></div>`,
-    lines:[`Muito bem! Você terminou a aula.`].concat((window.AIT_PASSEIOS||{})[mod.id]?[`Agora vamos ver tudo isso no trânsito! Toque em: Ver na prática, e dirija comigo. Eu mostro o jeito certo e o jeito errado.`]:[]).concat([`Depois, faça os exercícios.`,`Até a próxima aula!`])});
+    lines:[`Muito bem! Você terminou a aula.`].concat((window.AIT_PASSEIOS||{})[mod.id]?[`Agora vamos ver tudo isso no trânsito! Daqui a pouco começa o simulado: eu dirijo com você e mostro o jeito certo e o jeito errado.`]:[]).concat([`Depois, faça os exercícios.`,`Até a próxima aula!`])});
   out.forEach(s=>s.sent=sentences(s.lines));
   return out;
 }
@@ -209,15 +209,30 @@ function showScene(){
 function cast(){const r=document.getElementById('aulaRobot');if(!r)return;r.classList.remove('cast');void r.offsetWidth;r.classList.add('cast');}
 function setTalking(on){const r=document.getElementById('aulaRobot');if(r)r.classList.toggle('talking',on);}
 function setPlayBtn(){const b=document.getElementById('aulaPlay');if(b)b.textContent=P&&P.playing?'⏸':'▶';}
-function stopAll(){if(P){P.gen=++GEN;P.playing=false;}if('speechSynthesis' in window)speechSynthesis.cancel();setTalking(false);clearTimeout(window.__aulaT);}
+function stopAll(){clearTimeout(window.__aulaSimT);if(P){P.gen=++GEN;P.playing=false;}if('speechSynthesis' in window)speechSynthesis.cancel();setTalking(false);clearTimeout(window.__aulaT);}
 
+// fim da aula -> o simulado começa sozinho
+function autoSim(){
+  const id=P&&P.mod.id;if(!(window.AIT_PASSEIOS||{})[id]||typeof openSim!=='function')return;
+  const b=document.getElementById('aulaBoard');if(!b)return;
+  const box=document.createElement('div');box.className='aula-next-sim';box.id='aulaNextSim';
+  let n=5;const g=P.gen;
+  box.innerHTML=`<div style="font-size:34px">🚗</div><b>Agora o simulado!</b><p>Começa em <span id="aulaNextN">${n}</span>…</p>
+    <button class="btn btn-primary" onclick="aulaGoSim()">▶ Começar agora</button><button class="btn btn-outline" style="margin-top:6px" onclick="aulaStaySim()">Ficar na aula</button>`;
+  b.prepend(box);b.scrollTop=0;
+  const tick=()=>{if(!P||g!==P.gen||!document.getElementById('aulaNextSim'))return;n--;const e=document.getElementById('aulaNextN');if(e)e.textContent=n;
+    if(n<=0)aulaGoSim();else window.__aulaSimT=setTimeout(tick,1000);};
+  window.__aulaSimT=setTimeout(tick,1000);
+}
+window.aulaGoSim=function(){clearTimeout(window.__aulaSimT);const id=P&&P.mod.id;if(!id)return;closeAula();openSim(id,true);};
+window.aulaStaySim=function(){clearTimeout(window.__aulaSimT);const e=document.getElementById('aulaNextSim');if(e)e.remove();};
 function speakNext(){
   if(!P||!P.playing)return;
   const s=P.scenes[P.si];if(!s)return;
   if(P.li>=s.sent.length){
     setTalking(false);
     if(P.si<P.scenes.length-1){const g=P.gen;window.__aulaT=setTimeout(()=>{if(!P||g!==P.gen||!P.playing)return;P.si++;P.li=0;showScene();speakNext();},900);}
-    else{P.playing=false;setPlayBtn();}
+    else{P.playing=false;setPlayBtn();autoSim();}
     return;
   }
   const text=s.sent[P.li];
